@@ -1,0 +1,29 @@
+// Site settings.
+//
+// FIREBASE: paste the "firebaseConfig" values from your Firebase project here
+// (Firebase console > Project settings > Your apps > Web app).
+// These values are NOT secret. Every Firebase website shows them to visitors.
+// What protects the data is the security rules in firestore.rules and storage.rules.
+// Never put a password, a service account file, or any "private key" in this file.
+//
+// While FIREBASE.apiKey is empty, the site runs in DEMO MODE: it works in your
+// browser for previewing, but nothing is saved anywhere and nobody else sees it.
+window.SITE_CONFIG = {
+  FIREBASE: {
+    apiKey: "AIzaSyDXnqH_H7-91o8d3_2mk0aJdMGky8H2odA",
+    authDomain: "galler-girls-lab.firebaseapp.com",
+    projectId: "galler-girls-lab",
+    storageBucket: "galler-girls-lab.firebasestorage.app",
+    messagingSenderId: "396581331295",
+    appId: "1:396581331295:web:d0b2bfb3e6bc90723616ea"
+  },
+  CONTACT_EMAIL: "gallerraye@gmail.com",
+  SITE_NAME: "Big Questions, Bright Futures Experiment Lab",
+  CONSENT_VERSION: "v2-2026-12",
+
+  // Upload limits (the security rules enforce the same limits on the server)
+  MAX_FILES: 4,
+  MAX_VIDEO_MB: 50,
+  MAX_VIDEO_SECONDS: 30,
+  PHOTO_MAX_PX: 1600
+};

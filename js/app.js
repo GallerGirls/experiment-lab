@@ -1,0 +1,540 @@
+(function () {
+  const B = window.Backend;
+  const CFG = window.SITE_CONFIG || {};
+  const EXPS = window.EXPERIMENTS || [];
+  const app = document.getElementById("app");
+  const nav = document.getElementById("nav");
+  const AGE_RANGES = ["Under 8", "8 to 9", "10 to 11", "12 to 13", "14 and up"];
+  const WORKED = [["yes", "Yes!"], ["sort of", "Sort of"], ["no", "Not yet"]];
+
+  // ---------- tiny DOM helper (text is always set safely) ----------
+  function h(tag, attrs, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k === "style" && typeof v === "object") { for (const [sk, sv] of Object.entries(v)) { if (sk.startsWith("--")) el.style.setProperty(sk, sv); else el.style[sk] = sv; } }
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else if (k === "html") el.innerHTML = v; // only ever used with our own static strings
+      else el.setAttribute(k, v === true ? "" : v);
+    }
+    for (const c of kids.flat()) {
+      if (c == null || c === false) continue;
+      el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    }
+    return el;
+  }
+  const exp = (id) => EXPS.find(e => e.id === id);
+  const fmtDate = (s) => new Date(s).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  function render(...nodes) { app.replaceChildren(...nodes); app.focus({ preventScroll: true }); window.scrollTo(0, 0); }
+  function errorBox(msg) { return h("div", { class: "error", role: "alert" }, msg); }
+  function go(hash) { location.hash = hash; }
+
+  async function busy(btn, label, fn) {
+    const old = btn.textContent; btn.disabled = true; btn.textContent = label;
+    try { return await fn(); } finally { btn.disabled = false; btn.textContent = old; }
+  }
+
+  // ---------- nav ----------
+  async function renderNav() {
+    const user = await B.currentUser();
+    const items = [h("a", { href: "#/experiments" }, "Experiments")];
+    if (user) {
+      items.push(h("a", { href: "#/feedback" }, "Send feedback"));
+      items.push(h("a", { href: "#/account" }, "My account"));
+      if (user.profile && user.profile.is_admin) items.push(h("a", { href: "#/admin" }, "Admin"));
+      items.push(h("button", { class: "linkish", onclick: async () => { await B.signOut(); go("#/"); } }, "Log out"));
+    } else {
+      items.push(h("a", { href: "#/login" }, "Log in"));
+      items.push(h("a", { href: "#/join", class: "cta" }, "Join free"));
+    }
+    nav.replaceChildren(...items);
+  }
+
+  // ---------- pages ----------
+  function expCard(e) {
+    return h("a", { class: "exp-card", href: "#/experiments/" + e.id, style: { "--c": e.color } },
+      h("div", { class: "band" }, h("small", {}, "Book " + e.book + " · " + e.lead), h("h3", {}, e.title)),
+      h("div", { class: "body" },
+        h("p", { class: "q" }, e.question),
+        h("div", { class: "meta" }, h("span", { class: "chip" }, e.time), h("span", { class: "chip" }, e.cost.split("(")[0].trim()))
+      ));
+  }
+
+  function pageHome() {
+    const dots = [
+      [EXPS[0], "8%", "6%", "44%"], [EXPS[1], "54%", "2%", "38%"], [EXPS[2], "2%", "52%", "36%"],
+      [EXPS[3], "40%", "40%", "34%"], [EXPS[4], "66%", "58%", "32%"]
+    ];
+    render(
+      h("section", { class: "hero" },
+        h("div", {},
+          h("span", { class: "test-badge" }, "Kid testers wanted"),
+          h("h1", {}, "Try the experiments from the books. Help us make them better."),
+          h("p", { class: "lead" }, "Five kids. Five big questions. Five real experiments you can do at home or in class. Download the free instructions, try one out, and tell us what worked and what flopped. Your photos, videos, and ideas help shape the Big Questions, Bright Futures books."),
+          h("div", { class: "hero-actions" },
+            h("a", { class: "btn sun", href: "#/experiments" }, "See the experiments"),
+            h("a", { class: "btn ghost", href: "#/join" }, "Grown-ups, sign up to send feedback")
+          )
+        ),
+        h("div", { class: "hero-art", "aria-hidden": "true" },
+          ...dots.map(([e, l, t, s]) => h("div", { class: "dot", style: { left: l, top: t, width: s, height: s, background: e.color } }, e.lead))
+        )
+      ),
+      h("h2", {}, "How it works"),
+      h("ol", { class: "steps-3" },
+        h("li", {}, h("h3", {}, "Download and try it"), h("p", {}, "Pick an experiment and download the printable instructions. No account needed. Test it with what you have at home.")),
+        h("li", {}, h("h3", {}, "A grown-up signs up"), h("p", {}, "To send feedback, a parent, guardian, teacher, or club leader makes a free account and adds kids by first name or nickname only.")),
+        h("li", {}, h("h3", {}, "Tell us how it went"), h("p", {}, "Rate it, tell us what was tricky, and send photos or short videos of your setup and results."))
+      ),
+      h("h2", {}, "The five experiments"),
+      h("div", { class: "grid" }, ...EXPS.map(expCard))
+    );
+  }
+
+  function pageExperiments() {
+    render(
+      h("h1", {}, "The experiments"),
+      h("p", { class: "lead muted" }, "Each one comes from a Big Questions, Bright Futures book. These are test versions, so we really want to hear what happens when you try them."),
+      h("div", { class: "grid" }, ...EXPS.map(expCard))
+    );
+  }
+
+  async function pageExperiment(id) {
+    const e = exp(id);
+    if (!e) return pageNotFound();
+    const user = await B.currentUser();
+    const dlBtn = h("a", { class: "btn sun", href: await B.sheetUrl(e.id), download: e.id + "-instructions.pdf", target: "_blank", rel: "noopener" }, "Download printable instructions (PDF)");
+
+    render(
+      h("div", { class: "exp-head", style: { "--c": e.color } },
+        h("span", { class: "test-badge" }, "Test Version 1"),
+        h("div", { class: "kicker" }, "Book " + e.book + " · " + e.lead + "'s experiment"),
+        h("h1", {}, e.title),
+        h("p", { class: "q" }, e.question),
+        h("div", { class: "meta" }, h("span", { class: "chip" }, "Time: " + e.time), h("span", { class: "chip" }, "Cost: " + e.cost), h("span", { class: "chip" }, e.adult))
+      ),
+      h("div", { class: "callout" },
+        h("p", { style: { margin: 0 } }, e.intro),
+        h("div", { class: "download-row" },
+          dlBtn,
+          user ? h("a", { class: "btn ghost", href: "#/feedback/" + e.id }, "I tried it. Send feedback")
+               : h("a", { class: "btn ghost", href: "#/join" }, "Tried it? Grown-ups, sign up to send feedback")
+        )
+      ),
+      h("div", { class: "two-col", style: { "--c": e.color } },
+        h("div", {},
+          h("section", { class: "panel" }, h("h2", {}, "You will need"), h("ul", {}, ...e.materials.map(m => h("li", {}, m)))),
+          h("section", { class: "panel safety" }, h("h2", {}, "Stay safe"), h("ul", {}, ...e.safety.map(m => h("li", {}, m))))
+        ),
+        h("div", {},
+          h("section", { class: "panel" }, h("h2", {}, "Steps"), h("ol", { class: "big-steps" }, ...e.steps.map(s => h("li", {}, s)))),
+          h("section", { class: "panel" }, h("h2", {}, "What to measure"), h("p", {}, e.measure)),
+          h("section", { class: "panel" }, h("h2", {}, "When you send feedback, tell us"), h("ul", {}, ...e.tellUs.map(s => h("li", {}, s))))
+        )
+      )
+    );
+  }
+
+  function pageJoin() {
+    const err = h("div");
+    const f = h("form", { class: "form", novalidate: true },
+      h("h1", {}, "Grown-up sign up"),
+      h("p", { class: "muted" }, "Accounts are for adults only. Kids never get their own login. You'll add them by first name or nickname after you sign up."),
+      err,
+      h("div", { class: "field" }, h("span", { class: "label" }, "I am a"),
+        h("div", { class: "choice-row" },
+          h("label", {}, h("input", { type: "radio", name: "role", value: "parent", checked: true }), h("span", {}, "Parent or guardian")),
+          h("label", {}, h("input", { type: "radio", name: "role", value: "teacher" }), h("span", {}, "Teacher or club leader"))
+        )),
+      h("div", { class: "field" }, h("label", { for: "fullName" }, "Your full name"), h("input", { type: "text", id: "fullName", name: "fullName", autocomplete: "name", required: true })),
+      h("div", { class: "field", id: "orgField", hidden: true },
+        h("label", { for: "orgName" }, "School, class, or club name"),
+        h("input", { type: "text", id: "orgName", name: "orgName" })),
+      h("div", { class: "field" }, h("label", { for: "email" }, "Email"), h("input", { type: "email", id: "email", name: "email", autocomplete: "email", required: true })),
+      h("div", { class: "field" }, h("label", { for: "password" }, "Password"), h("p", { class: "hint" }, "At least 8 characters."), h("input", { type: "password", id: "password", name: "password", autocomplete: "new-password", minlength: "8", required: true })),
+      h("div", { class: "field" }, h("label", { class: "check" }, h("input", { type: "checkbox", name: "consent", required: true }),
+        h("span", {}, "I'm the parent, guardian or teacher, and I give permission for my kids to use this site")),
+        h("p", { class: "hint", style: { margin: "6px 0 0 28px" } }, "See exactly what we collect and how to delete it on the ", h("a", { href: "#/privacy", target: "_blank" }, "privacy and parent info"), " page.")),
+      h("button", { class: "btn", type: "submit" }, "Create account"),
+      h("p", { class: "small muted", style: { marginTop: "14px" } }, "Already have an account? ", h("a", { href: "#/login" }, "Log in"))
+    );
+    f.addEventListener("change", () => { f.querySelector("#orgField").hidden = f.role.value !== "teacher"; });
+    f.addEventListener("submit", async (ev) => {
+      ev.preventDefault(); err.replaceChildren();
+      const role = f.role.value, fullName = f.fullName.value.trim(), email = f.email.value.trim(), password = f.password.value, orgName = f.orgName.value.trim();
+      const problems = [];
+      if (fullName.length < 2) problems.push("your full name");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) problems.push("a valid email");
+      if (password.length < 8) problems.push("a password with at least 8 characters");
+      if (role === "teacher" && !orgName) problems.push("your school, class, or club name");
+      if (!f.consent.checked) problems.push("a check in the permission box");
+      if (problems.length) { err.replaceChildren(errorBox("Please add " + problems.join(", ") + ".")); return; }
+      const btn = f.querySelector("button[type=submit]");
+      await busy(btn, "Creating...", async () => {
+        try {
+          const res = await B.signUp({ email, password, fullName, role, orgName });
+          if (res.needsConfirm) {
+            render(h("div", { class: "narrow form" }, h("h1", {}, "Check your email"),
+              h("p", {}, "We sent a confirmation link to " + email + ". Click it to finish signing up, then come back to My account and add your kids."),
+              h("a", { class: "btn", href: "#/account" }, "Go to My account"),
+              h("p", { class: "muted small" }, "Don't see it? Check your spam folder.")));
+          } else { go("#/account"); }
+        } catch (e) { err.replaceChildren(errorBox(e.message)); }
+      });
+    });
+    render(h("div", { class: "narrow" }, f));
+  }
+
+  function pageLogin() {
+    const err = h("div");
+    const f = h("form", { class: "form" },
+      h("h1", {}, "Log in"), err,
+      h("div", { class: "field" }, h("label", { for: "email" }, "Email"), h("input", { type: "email", id: "email", name: "email", autocomplete: "email", required: true })),
+      h("div", { class: "field" }, h("label", { for: "password" }, "Password"), h("input", { type: "password", id: "password", name: "password", autocomplete: "current-password", required: true })),
+      h("button", { class: "btn", type: "submit" }, "Log in"),
+      h("p", { class: "small", style: { marginTop: "14px" } }, h("a", { href: "#/forgot" }, "Forgot your password?"), " · ", h("a", { href: "#/join" }, "Make an account"))
+    );
+    f.addEventListener("submit", async (ev) => {
+      ev.preventDefault(); err.replaceChildren();
+      await busy(f.querySelector("button"), "Logging in...", async () => {
+        try { await B.signIn(f.email.value.trim(), f.password.value); go("#/account"); }
+        catch (e) { err.replaceChildren(errorBox(e.message)); }
+      });
+    });
+    render(h("div", { class: "narrow" }, f));
+  }
+
+  function pageForgot() {
+    const msg = h("div");
+    const f = h("form", { class: "form" }, h("h1", {}, "Reset your password"), msg,
+      h("div", { class: "field" }, h("label", { for: "email" }, "Email"), h("input", { type: "email", id: "email", name: "email", required: true })),
+      h("button", { class: "btn", type: "submit" }, "Send reset link"));
+    f.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      await busy(f.querySelector("button"), "Sending...", async () => {
+        try { await B.resetPassword(f.email.value.trim()); msg.replaceChildren(h("div", { class: "success" }, "If that email has an account, a reset link is on its way.")); }
+        catch (e) { msg.replaceChildren(errorBox(e.message)); }
+      });
+    });
+    render(h("div", { class: "narrow" }, f));
+  }
+
+  function pageNewPassword() {
+    const msg = h("div");
+    const f = h("form", { class: "form" }, h("h1", {}, "Choose a new password"), msg,
+      h("div", { class: "field" }, h("label", { for: "pw" }, "New password"), h("input", { type: "password", id: "pw", name: "pw", minlength: "8", autocomplete: "new-password", required: true })),
+      h("button", { class: "btn", type: "submit" }, "Save password"));
+    f.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      if (f.pw.value.length < 8) { msg.replaceChildren(errorBox("Use at least 8 characters.")); return; }
+      await busy(f.querySelector("button"), "Saving...", async () => {
+        try { await B.updatePassword(f.pw.value); go("#/account"); } catch (e) { msg.replaceChildren(errorBox(e.message)); }
+      });
+    });
+    render(h("div", { class: "narrow" }, f));
+  }
+
+  async function requireUser() {
+    const u = await B.currentUser();
+    if (!u) { go("#/login"); return null; }
+    return u;
+  }
+
+  async function mediaThumbs(media) {
+    const wrap = h("div", { class: "thumbs" });
+    for (const m of media || []) {
+      const url = await B.mediaUrl(m.path).catch(() => null);
+      if (!url) { wrap.append(h("span", { class: "chip" }, m.mime.startsWith("video") ? "Video" : "Photo")); continue; }
+      wrap.append(m.mime.startsWith("video") ? h("video", { src: url, controls: true, preload: "metadata" }) : h("a", { href: url, target: "_blank", rel: "noopener" }, h("img", { src: url, alt: "Uploaded photo" })));
+    }
+    return wrap;
+  }
+
+  function subSummary(s) {
+    const e = exp(s.experiment);
+    return [
+      h("header", {},
+        h("strong", {}, (e ? e.title : s.experiment) + (s.kids ? " · " + s.kids.nickname : "")),
+        h("span", {}, h("span", { class: "status " + s.status }, s.status), " ", h("span", { class: "muted small" }, fmtDate(s.created_at)))),
+      h("p", { class: "small", style: { margin: "6px 0 0" } }, "Worked: " + s.worked + " · Rating: " + "★".repeat(s.rating) + "☆".repeat(5 - s.rating)),
+      s.results ? h("p", { class: "small", style: { margin: "6px 0 0" } }, h("b", {}, "Results: "), s.results) : null,
+      s.hard_part ? h("p", { class: "small", style: { margin: "6px 0 0" } }, h("b", {}, "Tricky part: "), s.hard_part) : null,
+      s.improve ? h("p", { class: "small", style: { margin: "6px 0 0" } }, h("b", {}, "Make it better: "), s.improve) : null
+    ];
+  }
+
+  function verifyBanner(user, after) {
+    const msg = h("div");
+    const again = h("button", { class: "btn small ghost", type: "button" }, "Send the email again");
+    const done = h("button", { class: "btn small", type: "button" }, "I've verified");
+    again.addEventListener("click", () => busy(again, "Sending...", async () => {
+      try { await B.resendVerification(); msg.replaceChildren(h("div", { class: "success" }, "Sent. Check your inbox and spam folder.")); }
+      catch (e) { msg.replaceChildren(errorBox(e.message)); }
+    }));
+    done.addEventListener("click", () => busy(done, "Checking...", async () => {
+      const ok = await B.refreshVerified();
+      if (ok) after(); else msg.replaceChildren(errorBox("Not verified yet. Click the link in the email from us first."));
+    }));
+    return h("div", { class: "callout" },
+      h("h2", { style: { fontSize: "1.2rem" } }, "One more step. Verify your email."),
+      h("p", {}, "We sent a link to " + user.email + ". Click it, then come back and press I've verified. This proves a real grown-up owns this account."),
+      h("div", { class: "toolbar", style: { margin: 0 } }, done, again), msg);
+  }
+
+  function deleteAccountPanel() {
+    const box = h("div");
+    const start = h("button", { class: "btn danger" }, "Delete my account and everything in it");
+    start.addEventListener("click", () => {
+      const err = h("div");
+      const pw = h("input", { type: "password", id: "delpw", autocomplete: "current-password" });
+      const yes = h("button", { class: "btn danger", type: "button" }, "Yes, delete everything");
+      const no = h("button", { class: "btn ghost small", type: "button", onclick: () => box.replaceChildren(start) }, "Cancel");
+      yes.addEventListener("click", () => busy(yes, "Deleting...", async () => {
+        err.replaceChildren();
+        if (!pw.value) { err.replaceChildren(errorBox("Type your password to confirm.")); return; }
+        try {
+          await B.deleteAccount(pw.value);
+          render(h("div", { class: "narrow form" }, h("h1", {}, "Your account is deleted"),
+            h("p", {}, "Your account, your kids' nicknames, every piece of feedback, and every photo and video you sent are gone for good."),
+            h("a", { class: "btn", href: "#/" }, "Back home")));
+          renderNav();
+        } catch (e) { err.replaceChildren(errorBox(e.message)); }
+      }));
+      box.replaceChildren(h("div", { class: "callout safety", style: { background: "#FFF1E8", borderColor: "#F6C9AE" } },
+        h("p", {}, h("b", {}, "This can't be undone. "), "It deletes your account, your kids' nicknames, all your feedback, and every photo and video you uploaded."),
+        h("div", { class: "field" }, h("label", { for: "delpw" }, "Type your password to confirm"), pw),
+        err, h("div", { class: "toolbar", style: { margin: 0 } }, yes, no)));
+    });
+    box.append(start);
+    return h("section", { class: "panel" }, h("h2", {}, "Delete your account"), box);
+  }
+
+  async function pageAccount() {
+    const user = await requireUser(); if (!user) return;
+    if (!user.emailVerified) {
+      render(h("h1", {}, "Hi, " + (user.profile.full_name || "there").split(" ")[0]), verifyBanner(user, () => route()), deleteAccountPanel());
+      return;
+    }
+    const kidsBox = h("div"), subsBox = h("div", {}, h("p", { class: "muted" }, "Loading..."));
+    async function loadKids() {
+      const kids = await B.listKids();
+      const err = h("div");
+      const f = h("form", { class: "toolbar", style: { alignItems: "flex-end" } },
+        h("div", { style: { flex: "1 1 180px" } }, h("label", { class: "small", for: "nick" }, h("b", {}, "First name or nickname")), h("input", { type: "text", id: "nick", name: "nick", maxlength: "30", placeholder: "e.g. Sam or Rocket" })),
+        h("div", {}, h("label", { class: "small", for: "age" }, h("b", {}, "Age")), h("select", { id: "age", name: "age" }, ...AGE_RANGES.map(a => h("option", { selected: a === "10 to 11" }, a)))),
+        h("button", { class: "btn small", type: "submit" }, "Add kid"));
+      f.addEventListener("submit", async (ev) => {
+        ev.preventDefault(); err.replaceChildren();
+        const nick = f.nick.value.trim();
+        if (!nick) { err.replaceChildren(errorBox("Add a first name or nickname.")); return; }
+        if (nick.split(/\s+/).length > 2) { err.replaceChildren(errorBox("Please use just a first name or nickname, not a full name.")); return; }
+        try { await B.addKid(nick, f.age.value); loadKids(); } catch (e) { err.replaceChildren(errorBox(e.message)); }
+      });
+      kidsBox.replaceChildren(
+        kids.length ? h("ul", { class: "kid-list" }, ...kids.map(k => h("li", {}, h("span", {}, h("b", {}, k.nickname), " · ", h("span", { class: "muted" }, k.age_range)),
+          h("button", { class: "btn danger small", onclick: async () => { if (confirm("Remove " + k.nickname + "? Their past feedback stays but won't show a name.")) { await B.removeKid(k.id); loadKids(); } } }, "Remove"))))
+          : h("p", { class: "muted" }, user.profile.role === "teacher" ? "Add each student or team by first name or nickname. You can also add one entry for your whole group." : "Add each kid who will try the experiments."),
+        f, err);
+    }
+    async function loadSubs() {
+      const subs = await B.listMySubmissions();
+      if (!subs.length) { subsBox.replaceChildren(h("p", { class: "muted" }, "Nothing yet. Try an experiment and send your first feedback!")); return; }
+      const items = [];
+      for (const s of subs) {
+        const del = h("button", { class: "btn danger small" }, "Delete");
+        del.addEventListener("click", async () => { if (confirm("Delete this feedback and its photos and videos? This can't be undone.")) { await B.deleteSubmission(s); loadSubs(); } });
+        items.push(h("div", { class: "sub-item" }, ...subSummary(s), await mediaThumbs(s.submission_media), h("div", { style: { marginTop: "10px" } }, del)));
+      }
+      subsBox.replaceChildren(...items);
+    }
+    render(
+      h("h1", {}, "Hi, " + (user.profile.full_name || "there").split(" ")[0]),
+      h("p", { class: "muted" }, user.profile.role === "teacher" ? "Teacher or club leader account" + (user.profile.org_name ? " · " + user.profile.org_name : "") : "Parent or guardian account"),
+      h("div", { class: "two-col" },
+        h("section", { class: "panel" }, h("h2", {}, user.profile.role === "teacher" ? "Your students" : "Your kids"), kidsBox),
+        h("section", { class: "panel" },
+          h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" } },
+            h("h2", { style: { margin: 0 } }, "Your feedback"), h("a", { class: "btn small sun", href: "#/feedback" }, "Send new feedback")),
+          h("div", { style: { marginTop: "14px" } }, subsBox))
+      ),
+      deleteAccountPanel()
+    );
+    loadKids(); loadSubs();
+  }
+
+  async function pageFeedback(preset) {
+    const user = await requireUser(); if (!user) return;
+    if (!user.emailVerified) { render(h("div", { class: "narrow" }, verifyBanner(user, () => route()))); return; }
+    const kids = await B.listKids();
+    if (!kids.length) {
+      render(h("div", { class: "narrow form" }, h("h1", {}, "Add a kid first"), h("p", {}, "Before sending feedback, add the kid (or group) who tried the experiment. Just a first name or nickname."), h("a", { class: "btn", href: "#/account" }, "Go to my account")));
+      return;
+    }
+    let rating = 0, files = [];
+    const err = h("div");
+    const starWrap = h("div", { class: "stars", role: "radiogroup", "aria-label": "Rating out of 5" });
+    function drawStars() {
+      starWrap.replaceChildren(...[1, 2, 3, 4, 5].map(n => h("button", { type: "button", class: n <= rating ? "on" : "", role: "radio", "aria-checked": String(n === rating), "aria-label": n + " star" + (n > 1 ? "s" : ""), onclick: () => { rating = n; drawStars(); } }, "★")));
+    }
+    drawStars();
+    const hintBox = h("ul", { class: "small muted" });
+    const fileList = h("ul", { class: "file-list" });
+    const fileInput = h("input", { type: "file", id: "files", accept: "image/*,video/*", multiple: true });
+    fileInput.addEventListener("change", () => {
+      const picked = Array.from(fileInput.files);
+      files = picked.slice(0, B.limits.MAX_FILES);
+      const items = files.map(f => h("li", {}, f.name + " (" + (f.size / 1048576).toFixed(1) + " MB)"));
+      if (picked.length > files.length) items.push(h("li", { class: "muted" }, "Only the first " + B.limits.MAX_FILES + " files will be sent."));
+      fileList.replaceChildren(...items); err.replaceChildren();
+    });
+
+    const f = h("form", { class: "form" },
+      h("h1", {}, "Send feedback"),
+      h("p", { class: "muted" }, "Flops are just as helpful as wins. Tell us exactly what happened."),
+      err,
+      h("div", { class: "field" }, h("label", { for: "experiment" }, "Which experiment?"),
+        h("select", { id: "experiment", name: "experiment" }, ...EXPS.map(e => h("option", { value: e.id, selected: e.id === preset }, "Book " + e.book + ": " + e.title + " (" + e.lead + ")")))),
+      h("div", { class: "field" }, h("label", { for: "kid" }, "Who tried it?"),
+        h("select", { id: "kid", name: "kid" }, ...kids.map(k => h("option", { value: k.id }, k.nickname + " (" + k.age_range + ")")))),
+      h("div", { class: "field" }, h("span", { class: "label" }, "Did it work?"),
+        h("div", { class: "choice-row" }, ...WORKED.map(([v, t], i) => h("label", {}, h("input", { type: "radio", name: "worked", value: v, checked: i === 0 }), h("span", {}, t))))),
+      h("div", { class: "field" }, h("span", { class: "label" }, "How fun was it?"), starWrap),
+      h("div", { class: "field" }, h("label", { for: "results" }, "What were your results?"), h("p", { class: "hint" }, "Numbers are great. Distances, temperatures, weights, times, scores."), h("textarea", { id: "results", name: "results", maxlength: "2000" })),
+      h("div", { class: "field" }, h("label", { for: "hard" }, "What was tricky or didn't work?"), h("textarea", { id: "hard", name: "hard", maxlength: "2000" })),
+      h("div", { class: "field" }, h("label", { for: "improve" }, "How could we make it better?"), h("textarea", { id: "improve", name: "improve", maxlength: "2000" })),
+      h("div", { class: "callout small" }, h("b", {}, "Ideas for this experiment"), hintBox),
+      h("div", { class: "field" }, h("label", { for: "files" }, "Photos or videos (optional)"),
+        h("div", { class: "reminder", role: "note" }, "No faces, names, school logos or anything that shows where you live."),
+        h("p", { class: "hint" }, "Up to " + B.limits.MAX_FILES + " files. Photos are shrunk automatically before they upload. Videos can be up to " + B.limits.MAX_SECONDS + " seconds and " + (CFG.MAX_VIDEO_MB || 50) + " MB."),
+        fileInput, fileList),
+      h("div", { class: "field" }, h("label", { class: "check" }, h("input", { type: "checkbox", name: "mediaOk" }),
+        h("span", {}, "I'm the grown-up on this account. I checked that my photos and videos follow the reminder above, and I'm OK with Makayla and Cheyenne Galler using this feedback to improve the experiments and books."))),
+      h("button", { class: "btn", type: "submit" }, "Send feedback")
+    );
+    function updateHints() { const e = exp(f.experiment.value); hintBox.replaceChildren(...e.tellUs.map(t => h("li", {}, t))); }
+    f.experiment.addEventListener("change", updateHints); updateHints();
+
+    f.addEventListener("submit", async (ev) => {
+      ev.preventDefault(); err.replaceChildren();
+      if (!rating) { err.replaceChildren(errorBox("Tap a star rating.")); return; }
+      if (!f.mediaOk.checked) { err.replaceChildren(errorBox("Please check the box at the bottom.")); return; }
+      if (!f.results.value.trim() && !f.hard.value.trim() && !f.improve.value.trim() && !files.length) { err.replaceChildren(errorBox("Tell us at least a little about how it went.")); return; }
+      const btn = f.querySelector("button[type=submit]");
+      await busy(btn, "Sending...", async () => {
+        try {
+          await B.createSubmission({
+            experiment: f.experiment.value, kid_id: f.kid.value, worked: f.worked.value, rating,
+            results: f.results.value.trim() || null, hard_part: f.hard.value.trim() || null, improve: f.improve.value.trim() || null,
+            media_ok: true
+          }, files, (m) => { btn.textContent = m; });
+          render(h("div", { class: "narrow form" }, h("h1", {}, "Thank you!"),
+            h("p", {}, "Makayla and Cheyenne read every single one. Your feedback helps make the experiments work for kids everywhere."),
+            h("div", { class: "hero-actions" }, h("a", { class: "btn", href: "#/account" }, "See my feedback"), h("a", { class: "btn ghost", href: "#/experiments" }, "Try another experiment"))));
+        } catch (e) { err.replaceChildren(errorBox(e.message)); window.scrollTo(0, 0); }
+      });
+    });
+    render(h("div", { class: "narrow" }, f));
+  }
+
+  async function pageAdmin() {
+    const user = await requireUser(); if (!user) return;
+    if (!user.profile.is_admin) { render(h("h1", {}, "Admins only"), h("p", {}, "This page is just for Makayla and Cheyenne.")); return; }
+    const all = await B.listAllSubmissions();
+    const listBox = h("div");
+    const fExp = h("select", {}, h("option", { value: "" }, "All experiments"), ...EXPS.map(e => h("option", { value: e.id }, e.lead + ": " + e.title)));
+    const fStatus = h("select", {}, h("option", { value: "" }, "Any status"), ...["new", "reviewed", "used"].map(s => h("option", { value: s }, s)));
+    const stats = h("div", { class: "stats" }, ...EXPS.map(e => {
+      const rows = all.filter(s => s.experiment === e.id);
+      const avg = rows.length ? (rows.reduce((a, s) => a + s.rating, 0) / rows.length).toFixed(1) : "–";
+      const worked = rows.filter(s => s.worked === "yes").length;
+      return h("div", { class: "stat", style: { "--c": e.color } }, h("span", { class: "small muted" }, e.lead), h("b", {}, String(rows.length)), h("span", { class: "small" }, rows.length ? avg + "★ avg · " + worked + " worked" : "No feedback yet"));
+    }));
+    async function draw() {
+      const rows = all.filter(s => (!fExp.value || s.experiment === fExp.value) && (!fStatus.value || s.status === fStatus.value));
+      if (!rows.length) { listBox.replaceChildren(h("p", { class: "muted" }, "No feedback matches.")); return; }
+      const items = [];
+      for (const s of rows) {
+        const note = h("textarea", { placeholder: "Private note (only admins see this)", style: { minHeight: "60px", marginTop: "8px" } }); note.value = s.admin_note || "";
+        const btns = h("div", { class: "toolbar", style: { marginTop: "8px", marginBottom: 0 } }, ...["new", "reviewed", "used"].map(st =>
+          h("button", { class: "btn small" + (s.status === st ? "" : " ghost"), onclick: async () => { await B.setStatus(s.id, st, note.value.trim() || null); s.status = st; s.admin_note = note.value.trim() || null; draw(); } }, "Mark " + st)));
+        const who = s.profiles ? (s.profiles.role === "teacher" ? "Teacher" + (s.profiles.org_name ? " · " + s.profiles.org_name : "") : "Parent") + " · " + s.profiles.full_name : "";
+        items.push(h("div", { class: "sub-item" }, ...subSummary(s),
+          h("p", { class: "small muted", style: { margin: "6px 0 0" } }, (s.kids ? "Age " + s.kids.age_range + " · " : "") + who),
+          await mediaThumbs(s.submission_media), note, btns));
+      }
+      listBox.replaceChildren(...items);
+    }
+    fExp.addEventListener("change", draw); fStatus.addEventListener("change", draw);
+    const csv = h("button", { class: "btn ghost small" }, "Download all as spreadsheet (CSV)");
+    csv.addEventListener("click", () => {
+      const cols = ["created_at", "experiment", "kid", "age_range", "role", "org", "worked", "rating", "results", "hard_part", "improve", "files", "status", "admin_note"];
+      const esc = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+      const lines = [cols.join(",")].concat(all.map(s => [s.created_at, s.experiment, s.kids && s.kids.nickname, s.kids && s.kids.age_range, s.profiles && s.profiles.role, s.profiles && s.profiles.org_name, s.worked, s.rating, s.results, s.hard_part, s.improve, (s.submission_media || []).length, s.status, s.admin_note].map(esc).join(",")));
+      const a = h("a", { href: URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" })), download: "experiment-feedback.csv" });
+      document.body.append(a); a.click(); a.remove();
+    });
+    render(h("h1", {}, "Feedback inbox"), stats, h("div", { class: "toolbar" }, fExp, fStatus, csv), listBox);
+    draw();
+  }
+
+  function pagePrivacy() {
+    const mail = CFG.CONTACT_EMAIL;
+    render(h("div", { class: "narrow prose panel" },
+      h("h1", {}, "Privacy and parent info"),
+      h("p", {}, "This site is run by two sisters, Makayla and Cheyenne Galler, who write the Big Questions, Bright Futures books. We built it so kids can try our experiments and tell us how to make them better. Here is exactly what we collect, why, who sees it, and how to delete it."),
+      h("h2", {}, "Downloading is anonymous"),
+      h("p", {}, "Anyone can download the experiment instructions without an account. We don't ask for anything to download them."),
+      h("h2", {}, "Only grown-ups have accounts"),
+      h("p", {}, "To send feedback, a parent, guardian, or teacher makes the account and does all the uploading. Kids never get their own login and never give us their email or full name."),
+      h("h2", {}, "What we collect and why"),
+      h("ul", {},
+        h("li", {}, h("b", {}, "From the grown-up. "), "Your name, email, and password, so you can log in and we can reach you if something goes wrong. Whether you're a parent or a teacher, plus your school or club name if you're a teacher, so we know what setting the feedback came from. The date you gave permission."),
+        h("li", {}, h("b", {}, "About each kid. "), "A first name or nickname and an age range, so we can tell which experiments work for which ages. Nothing else."),
+        h("li", {}, h("b", {}, "Feedback you choose to send. "), "Ratings, written answers, and any photos or videos you upload, so we can see what worked and fix what didn't. Photos are shrunk before they upload. We ask that nothing shows faces, names, school logos, or anything that shows where you live.")),
+      h("p", {}, "We use this only to improve the experiments and the books. We may describe what testers found in general terms, without names. We never sell or share your information, we don't show ads, and we never post photos or videos anywhere. If we ever wanted to share one, we would ask you first, in writing, separately."),
+      h("h2", {}, "Who sees it"),
+      h("p", {}, "Only the two of us, Makayla and Cheyenne. You can see your own account and feedback. No other family, teacher, or visitor can see anything you send. Your information is stored securely by Google's Firebase service, which holds it for us and doesn't use it for anything else."),
+      h("h2", {}, "How to delete it"),
+      h("ul", {},
+        h("li", {}, "Delete any piece of feedback, with its photos and videos, from My account."),
+        h("li", {}, "Remove a kid's nickname from My account."),
+        h("li", {}, "Press \u201cDelete my account and everything in it\u201d at the bottom of My account. That instantly erases your account, your kids' nicknames, all your feedback, and every photo and video."),
+        h("li", {}, "Or email ", h("a", { href: "mailto:" + mail }, mail), " and we'll delete everything within 30 days.")),
+      h("p", {}, "Photos and videos are always optional. You can send written feedback only."),
+      h("h2", {}, "Teachers and clubs"),
+      h("p", {}, "If you sign up as a teacher or club leader, please make sure you have each family's permission, following your school or organization's photo and media rules, before adding students or uploading anything."),
+      h("h2", {}, "Questions"),
+      h("p", {}, "Email ", h("a", { href: "mailto:" + mail }, mail), "."),
+      h("p", { class: "small muted" }, "Version " + CFG.CONSENT_VERSION)
+    ));
+  }
+
+  function pageNotFound() { render(h("h1", {}, "Page not found"), h("p", {}, h("a", { href: "#/" }, "Back home"))); }
+
+  // ---------- router ----------
+  async function route() {
+    await renderNav();
+    const parts = (location.hash.replace(/^#\/?/, "") || "").split("/");
+    const [p, a] = parts;
+    try {
+      if (!p) return pageHome();
+      if (p === "experiments") return a ? pageExperiment(a) : pageExperiments();
+      if (p === "join") return pageJoin();
+      if (p === "login") return pageLogin();
+      if (p === "forgot") return pageForgot();
+      if (p === "new-password") return pageNewPassword();
+      if (p === "account") return pageAccount();
+      if (p === "feedback") return pageFeedback(a);
+      if (p === "privacy") return pagePrivacy();
+      if (p === "admin") return pageAdmin();
+      pageNotFound();
+    } catch (e) {
+      render(h("h1", {}, "Something went wrong"), errorBox(e.message), h("a", { class: "btn", href: "#/" }, "Back home"));
+    }
+  }
+  B.onAuthChange(() => renderNav());
+  if (B.demo) document.getElementById("demo-banner").hidden = false;
+  window.addEventListener("hashchange", route);
+  route();
+})();

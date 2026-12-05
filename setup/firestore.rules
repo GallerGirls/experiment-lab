@@ -1,0 +1,78 @@
+rules_version = '2';
+
+// Firestore security rules for the Big Questions, Bright Futures Experiment Lab.
+// Paste this whole file into Firebase console > Firestore Database > Rules, then Publish.
+//
+// In plain words:
+// - Each grown-up can only see and change their own account, kids, and feedback.
+// - Only verified emails can add kids or send feedback.
+// - Admins (Makayla, and Cheyenne if added) can read all feedback and change only its status and notes.
+// - Admins are listed in the "admins" collection, which can only be edited in the Firebase console.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function shortText(v, max) { return v == null || (v is string && v.size() <= max); }
+    function ageRanges() { return ['Under 8', '8 to 9', '10 to 11', '12 to 13', '14 and up']; }
+
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['fullName', 'role', 'orgName', 'consent', 'consentVersion', 'consentAt'])
+        && request.resource.data.fullName is string && request.resource.data.fullName.size() >= 2 && request.resource.data.fullName.size() <= 100
+        && request.resource.data.role in ['parent', 'teacher']
+        && shortText(request.resource.data.orgName, 120)
+        && request.resource.data.consent == true
+        && request.resource.data.consentVersion is string
+        && request.resource.data.consentAt == request.time;
+      allow update: if false;
+      allow delete: if signedIn() && request.auth.uid == uid;
+
+      match /kids/{kidId} {
+        allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+        allow create: if verified() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['nickname', 'ageRange', 'createdAt'])
+          && request.resource.data.nickname is string
+          && request.resource.data.nickname.size() >= 1 && request.resource.data.nickname.size() <= 30
+          && request.resource.data.ageRange in ageRanges()
+          && request.resource.data.createdAt == request.time;
+        allow update: if false;
+        allow delete: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    match /submissions/{subId} {
+      allow read: if signedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if verified()
+        && request.resource.data.keys().hasOnly(['ownerId', 'ownerName', 'ownerRole', 'ownerOrg', 'kidNickname', 'kidAge',
+             'experiment', 'worked', 'rating', 'results', 'hardPart', 'improve', 'media', 'status', 'adminNote', 'createdAt'])
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.experiment in ['glider', 'wind-house', 'radish', 'solar-fan', 'water-filter']
+        && request.resource.data.worked in ['yes', 'sort of', 'no']
+        && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && shortText(request.resource.data.results, 2000)
+        && shortText(request.resource.data.hardPart, 2000)
+        && shortText(request.resource.data.improve, 2000)
+        && request.resource.data.media is list && request.resource.data.media.size() <= 4
+        && request.resource.data.status == 'new'
+        && request.resource.data.adminNote == null
+        && request.resource.data.createdAt == request.time;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'adminNote'])
+        && request.resource.data.status in ['new', 'reviewed', 'used'];
+      allow delete: if signedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

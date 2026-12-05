@@ -1,0 +1,38 @@
+rules_version = '2';
+
+// Storage security rules for the Big Questions, Bright Futures Experiment Lab.
+// Paste this whole file into Firebase console > Storage > Rules, then Publish.
+// When it asks to let Storage rules read Firestore (to check who is an admin), click Grant.
+//
+// In plain words:
+// - Each grown-up can only upload into their own folder, and only after verifying their email.
+// - Photos must be under 10 MB (the site shrinks them first) and videos under 50 MB.
+// - Only the family who uploaded a file, or an admin, can view or delete it.
+// - Nothing else in storage can be read or written from the website.
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAdmin() {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid));
+    }
+
+    match /uploads/{uid}/{subId}/{fileName} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email_verified == true
+        && (
+          (request.resource.contentType.matches('image/.*') && request.resource.size < 10 * 1024 * 1024)
+          || (request.resource.contentType.matches('video/.*') && request.resource.size < 50 * 1024 * 1024)
+        );
+      allow update: if false;
+      allow delete: if request.auth != null && (request.auth.uid == uid || isAdmin());
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

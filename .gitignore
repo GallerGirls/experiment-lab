@@ -1,0 +1,15 @@
+# Never commit secrets. None of these belong in GitHub.
+.env
+.env.*
+*.key
+*.pem
+*service-account*.json
+*serviceAccount*.json
+*-firebase-adminsdk-*.json
+credentials.json
+# Firebase and tool leftovers
+.firebase/
+firebase-debug.log
+firestore-debug.log
+node_modules/
+.DS_Store
