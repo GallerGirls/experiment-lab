@@ -17,7 +17,7 @@ window.SITE_CONFIG = {
     messagingSenderId: "396581331295",
     appId: "1:396581331295:web:d0b2bfb3e6bc90723616ea"
   },
-  CONTACT_EMAIL: "gallerraye@gmail.com",
+  CONTACT_EMAIL: "support@gallergirls.com",
   SITE_NAME: "Big Questions, Bright Futures Experiment Lab",
   CONSENT_VERSION: "v2-2026-12",
 
