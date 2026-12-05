@@ -119,6 +119,7 @@
       onAuthChange(cb) { F.onAuthStateChanged(auth, () => { cache = null; cb(); }); },
       signUp: wrap(async ({ email, password, fullName, role, orgName }) => {
         const cred = await F.createUserWithEmailAndPassword(auth, email, password);
+        await F.updateProfile(cred.user, { displayName: fullName.split(" ")[0] }).catch(() => {}); // so the email says "Hello Pat,"
         await F.setDoc(F.doc(db, "users", cred.user.uid), {
           fullName, role, orgName: orgName || null, consent: true,
           consentVersion: cfg.CONSENT_VERSION, consentAt: F.serverTimestamp()
