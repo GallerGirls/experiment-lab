@@ -190,6 +190,9 @@
       }),
       sheetUrl: async (expId) => "sheets/" + expId + ".pdf",
       mediaUrl: async (path) => F.getDownloadURL(F.ref(storage, path)),
+      removeMedia: wrap(async (path) => {
+        await F.deleteObject(F.ref(storage, path)).catch(e => { if (e.code !== "storage/object-not-found") throw e; });
+      }),
       listAllSubmissions: wrap(async () => {
         const snap = await F.getDocs(F.collection(db, "submissions"));
         return snap.docs.map(d => shape(d.id, d.data())).sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -281,6 +284,7 @@
       },
       async sheetUrl(expId) { return "sheets/" + expId + ".pdf"; },
       async mediaUrl(path) { return blobs[path] || null; },
+      async removeMedia(path) { delete blobs[path]; },
       async listAllSubmissions() { return load().subs.map(expand); },
       async setStatus(sid, status, note) { const d = load(); const s = d.subs.find(x => x.id === sid); if (s) { s.status = status; s.admin_note = note; save(); } }
     };

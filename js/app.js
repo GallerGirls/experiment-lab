@@ -241,12 +241,20 @@
     return u;
   }
 
-  async function mediaThumbs(media) {
+  async function mediaThumbs(media, onRemove) {
     const wrap = h("div", { class: "thumbs" });
     for (const m of media || []) {
+      const kind = m.mime.startsWith("video") ? "video" : "photo";
       const url = await B.mediaUrl(m.path).catch(() => null);
-      if (!url) { wrap.append(h("span", { class: "chip" }, m.mime.startsWith("video") ? "Video" : "Photo")); continue; }
-      wrap.append(m.mime.startsWith("video") ? h("video", { src: url, controls: true, preload: "metadata" }) : h("a", { href: url, target: "_blank", rel: "noopener" }, h("img", { src: url, alt: "Uploaded photo" })));
+      if (!url) { wrap.append(h("span", { class: "chip" }, (kind === "video" ? "Video" : "Photo") + " removed")); continue; }
+      const media_el = kind === "video" ? h("video", { src: url, controls: true, preload: "metadata" }) : h("a", { href: url, target: "_blank", rel: "noopener" }, h("img", { src: url, alt: "Uploaded photo" }));
+      if (!onRemove) { wrap.append(media_el); continue; }
+      const btn = h("button", { class: "btn danger small", type: "button" }, "Remove " + kind);
+      btn.addEventListener("click", () => {
+        if (!confirm("Remove this " + kind + " for good? The written feedback stays.")) return;
+        busy(btn, "Removing...", () => onRemove(m, kind));
+      });
+      wrap.append(h("div", { style: { display: "flex", flexDirection: "column", gap: "6px", alignItems: "flex-start" } }, media_el, btn));
     }
     return wrap;
   }
@@ -461,7 +469,16 @@
         const who = s.profiles ? (s.profiles.role === "teacher" ? "Teacher" + (s.profiles.org_name ? " · " + s.profiles.org_name : "") : "Parent") + " · " + s.profiles.full_name : "";
         items.push(h("div", { class: "sub-item" }, ...subSummary(s),
           h("p", { class: "small muted", style: { margin: "6px 0 0" } }, (s.kids ? "Age " + s.kids.age_range + " · " : "") + who),
-          await mediaThumbs(s.submission_media), note, btns));
+          await mediaThumbs(s.submission_media, async (m, kind) => {
+            try {
+              await B.removeMedia(m.path);
+              const stamp = "Removed 1 " + kind + " (privacy).";
+              const newNote = (note.value.trim() ? note.value.trim() + " " : "") + stamp;
+              await B.setStatus(s.id, s.status, newNote);
+              s.admin_note = newNote;
+              draw();
+            } catch (e) { alert("Couldn't remove it. " + e.message); }
+          }), note, btns));
       }
       listBox.replaceChildren(...items);
     }
