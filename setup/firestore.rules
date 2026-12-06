@@ -6,13 +6,15 @@ rules_version = '2';
 // In plain words:
 // - Each grown-up can only see and change their own account, kids, consent, and feedback.
 // - Only verified emails can add kids or send feedback.
-// - Two levels of feedback: any verified grown-up can send written feedback.
-//   Photos and videos are only allowed once their parent consent form is on file
-//   (uploaded by the parent and checked by an admin) and hasn't been taken back.
+// - Three choices on each feedback:
+//     'none'      written feedback only
+//     'no-faces'  photos or videos without faces, any verified grown-up, shareable if marked OK
+//     'star'      photos or videos with faces, only once the parent consent form is on file
+//                 (uploaded by the parent, checked by an admin, not taken back)
 // - Admins can read all feedback and consents, change feedback status and notes,
 //   and mark a consent form as checked. Nobody can mark their own form as checked.
-// - The public gallery only holds photos and videos the parent marked OK to share,
-//   from accounts whose consent is on file.
+// - The public gallery only holds photos and videos the parent marked OK to share.
+//   'star' ones also need the account's consent on file.
 // - Admins are listed in the "admins" collection, which can only be edited in the Firebase console.
 
 service cloud.firestore {
@@ -93,7 +95,7 @@ service cloud.firestore {
       allow read: if signedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
       allow create: if verified()
         && request.resource.data.keys().hasOnly(['ownerId', 'ownerName', 'ownerRole', 'ownerOrg', 'kidNickname', 'kidAge',
-             'experiment', 'worked', 'rating', 'results', 'hardPart', 'improve', 'media', 'status', 'adminNote', 'createdAt', 'shareOk'])
+             'experiment', 'worked', 'rating', 'results', 'hardPart', 'improve', 'media', 'status', 'adminNote', 'createdAt', 'shareOk', 'photoMode'])
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.experiment in ['glider', 'wind-house', 'radish', 'solar-fan', 'water-filter']
         && request.resource.data.worked in ['yes', 'sort of', 'no']
@@ -103,9 +105,10 @@ service cloud.firestore {
         && shortText(request.resource.data.improve, 2000)
         && request.resource.data.media is list && request.resource.data.media.size() <= 4
         && request.resource.data.shareOk is bool
-        // Written feedback for everyone. Photos and videos (and sharing) only with consent on file.
-        && ((request.resource.data.media.size() == 0 && request.resource.data.shareOk == false)
-            || consentOk(request.auth.uid))
+        && request.resource.data.photoMode in ['none', 'no-faces', 'star']
+        && ((request.resource.data.photoMode == 'none' && request.resource.data.media.size() == 0 && request.resource.data.shareOk == false)
+            || (request.resource.data.photoMode == 'no-faces' && request.resource.data.media.size() > 0)
+            || (request.resource.data.photoMode == 'star' && request.resource.data.media.size() > 0 && consentOk(request.auth.uid)))
         && request.resource.data.status == 'new'
         && request.resource.data.adminNote == null
         && request.resource.data.createdAt == request.time;
@@ -122,8 +125,11 @@ service cloud.firestore {
         && request.resource.data.addedAt == request.time
         && get(/databases/$(database)/documents/submissions/$(request.resource.data.submissionId)).data.ownerId == request.resource.data.ownerId
         && get(/databases/$(database)/documents/submissions/$(request.resource.data.submissionId)).data.get('shareOk', false) == true
-        && consentOk(request.resource.data.ownerId)
-        && request.resource.data.path.matches('uploads/' + request.resource.data.ownerId + '/' + request.resource.data.submissionId + '/[^/]+')
+        && ((get(/databases/$(database)/documents/submissions/$(request.resource.data.submissionId)).data.get('photoMode', 'none') == 'star'
+              && consentOk(request.resource.data.ownerId)
+              && request.resource.data.path.matches('uploads/' + request.resource.data.ownerId + '/' + request.resource.data.submissionId + '/star-[^/]+'))
+            || (get(/databases/$(database)/documents/submissions/$(request.resource.data.submissionId)).data.get('photoMode', 'none') == 'no-faces'
+              && request.resource.data.path.matches('uploads/' + request.resource.data.ownerId + '/' + request.resource.data.submissionId + '/nf-[^/]+')))
         && itemId == request.resource.data.submissionId + '_' + request.resource.data.path.split('/')[3];
       allow update: if false;
       allow delete: if isAdmin() || (signedIn() && resource.data.ownerId == request.auth.uid);

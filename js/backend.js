@@ -76,7 +76,7 @@
         results: d.results, hard_part: d.hardPart, improve: d.improve,
         status: d.status, admin_note: d.adminNote, created_at: iso(d.createdAt), owner_id: d.ownerId,
         kids: { nickname: d.kidNickname, age_range: d.kidAge },
-        share_ok: !!d.shareOk,
+        share_ok: !!d.shareOk, photo_mode: d.photoMode || ((d.media || []).length ? "no-faces" : "none"),
         profiles: { full_name: d.ownerName, role: d.ownerRole, org_name: d.ownerOrg },
         submission_media: (d.media || []).map(m => ({ path: m.path, mime: m.mime, size_bytes: m.size }))
       };
@@ -177,14 +177,15 @@
       removeKid: wrap(async (id) => { await F.deleteDoc(F.doc(db, "users", auth.currentUser.uid, "kids", id)); }),
       createSubmission: wrap(async (fields, files, onProgress) => {
         const user = await currentUser();
-        if (files.length && !consentOk(await getConsent(user.id))) throw new Error("Photos and videos need a parent consent form on file. Send written feedback for now, or set up consent on My account.");
+        const mode = files.length ? (fields.photo_mode === "star" ? "star" : "no-faces") : "none";
+        if (mode === "star" && !consentOk(await getConsent(user.id))) throw new Error("Starring with faces needs a parent consent form on file. Choose photos without faces for now, or set up consent on My account.");
         const ready = await prepareFiles(files, onProgress);
         const subRef = F.doc(F.collection(db, "submissions"));
         const media = [];
         let i = 0;
         for (const f of ready) {
           i++;
-          const path = "uploads/" + user.id + "/" + subRef.id + "/" + safeName(f);
+          const path = "uploads/" + user.id + "/" + subRef.id + "/" + (mode === "star" ? "star-" : "nf-") + safeName(f);
           await new Promise((res, rej) => {
             const task = F.uploadBytesResumable(F.ref(storage, path), f, { contentType: f.type });
             task.on("state_changed",
@@ -201,7 +202,7 @@
           experiment: fields.experiment, worked: fields.worked, rating: fields.rating,
           results: fields.results, hardPart: fields.hard_part, improve: fields.improve,
           media, status: "new", adminNote: null, createdAt: F.serverTimestamp(),
-          shareOk: !!(media.length && fields.share_ok)
+          photoMode: mode, shareOk: !!(mode !== "none" && fields.share_ok)
         });
         return { id: subRef.id };
       }),
@@ -348,16 +349,17 @@
       async createSubmission(fields, files, onProgress) {
         const d = load();
         const c = d.consents[d.session];
-        if (files.length && !(c && c.verified_at && !c.withdrawn_at)) throw new Error("Photos and videos need a parent consent form on file. Send written feedback for now, or set up consent on My account.");
+        const mode = files.length ? (fields.photo_mode === "star" ? "star" : "no-faces") : "none";
+        if (mode === "star" && !(c && c.verified_at && !c.withdrawn_at)) throw new Error("Starring with faces needs a parent consent form on file. Choose photos without faces for now, or set up consent on My account.");
         const ready = await prepareFiles(files, onProgress);
         const kid = d.kids.find(k => k.id === fields.kid_id);
         const sub = Object.assign({ id: id(), owner_id: d.session, status: "new", admin_note: null, created_at: new Date().toISOString(), kidNick: kid && kid.nickname }, fields,
-          { share_ok: !!(files.length && fields.share_ok) });
+          { photo_mode: mode, share_ok: !!(mode !== "none" && fields.share_ok) });
         d.subs.unshift(sub);
         let i = 0;
         for (const f of ready) {
           i++; onProgress && onProgress("Uploading " + i + " of " + ready.length + "..."); await wait(250);
-          const path = "uploads/" + d.session + "/" + sub.id + "/" + safeName(f);
+          const path = "uploads/" + d.session + "/" + sub.id + "/" + (mode === "star" ? "star-" : "nf-") + safeName(f);
           blobs[path] = URL.createObjectURL(f);
           d.media.push({ id: id(), submission_id: sub.id, path, mime: f.type, size_bytes: f.size });
         }

@@ -183,7 +183,7 @@
         h("ul", { style: { margin: "6px 0 0", paddingLeft: "1.2em" } },
           h("li", {}, "From you: your name, email, password, and whether you're a parent or teacher."),
           h("li", {}, "About each kid: a first name or nickname and an age range. Nothing else."),
-          h("li", {}, "Only if you choose to send it: written feedback. Photos and videos only after we receive and check a hand-signed parent consent form."),
+          h("li", {}, "Only if you choose to send them: written feedback, and photos or videos without faces. Kids star with their faces only after we check a hand-signed parent consent form."),
           h("li", {}, "We use it only to improve the experiments and books, keep it " + RETENTION_YEARS + " years at most, and never sell it. You can review or delete everything anytime.")),
         h("p", { style: { margin: "6px 0 0" } }, "Full details are on the ", h("a", { href: "#/privacy", target: "_blank" }, "privacy and parent info"), " page.")),
       err,
@@ -315,7 +315,9 @@
       s.hard_part ? h("p", { class: "small", style: { margin: "6px 0 0" } }, h("b", {}, "Tricky part: "), s.hard_part) : null,
       s.improve ? h("p", { class: "small", style: { margin: "6px 0 0" } }, h("b", {}, "Make it better: "), s.improve) : null,
       (s.submission_media || []).length ? h("p", { class: "small", style: { margin: "6px 0 0" } },
-        s.share_ok ? h("span", { class: "status used" }, "OK to share") : h("span", { class: "status" }, "Private, don't share")) : null
+        s.photo_mode === "star"
+          ? (s.share_ok ? h("span", { class: "status used" }, "Starring · OK to share") : h("span", { class: "status" }, "Starring · private"))
+          : (s.share_ok ? h("span", { class: "status used" }, "No faces · OK to share") : h("span", { class: "status" }, "No faces · private"))) : null
     ];
   }
 
@@ -372,30 +374,30 @@
       return;
     }
     const kidsBox = h("div"), subsBox = h("div", {}, h("p", { class: "muted" }, "Loading..."));
-    const consentBox = h("section", { class: "panel", id: "consent" }, h("h2", {}, "Photos and videos"), h("p", { class: "muted" }, "Loading..."));
+    const consentBox = h("section", { class: "panel", id: "consent" }, h("h2", {}, "Starring in the Lab"), h("p", { class: "muted" }, "Loading..."));
     async function loadConsent() {
       let c = null;
-      try { c = await B.getMyConsent(); } catch (e) { consentBox.replaceChildren(h("h2", {}, "Photos and videos"), errorBox(e.message)); return; }
+      try { c = await B.getMyConsent(); } catch (e) { consentBox.replaceChildren(h("h2", {}, "Starring in the Lab"), errorBox(e.message)); return; }
       const st = consentState(c);
-      const head = h("h2", {}, "Photos and videos");
+      const head = h("h2", {}, "Starring in the Lab");
       if (st === "on-file") {
-        const w = h("button", { class: "btn danger small" }, "Take back photo and video permission");
+        const w = h("button", { class: "btn danger small" }, "Take back starring permission");
         w.addEventListener("click", () => {
-          if (!confirm("Take back permission? Every photo and video from your account will be deleted, and you'll go back to written feedback only. Your written feedback stays.")) return;
+          if (!confirm("Take back starring permission? Every photo and video from your account will be deleted and removed from Kids in the Lab. Your written feedback stays.")) return;
           busy(w, "Updating...", async () => { try { await B.withdrawConsent(); loadConsent(); loadSubs(); } catch (e) { alert(e.message); } });
         });
         consentBox.replaceChildren(head,
-          h("p", {}, h("span", { class: "status used" }, "Consent on file"), " Signed by " + c.signer + ". You can attach photos and videos to your feedback."),
-          h("p", { class: "small muted" }, "On each feedback you choose whether those photos and videos are OK to share. Shared ones may appear on " + RELEASE_PLACES.join(", ") + ", with the experiment and age range only."),
+          h("p", {}, h("span", { class: "status used" }, "Consent on file"), " Signed by " + c.signer + ". Your kids can star in their feedback photos and videos."),
+          h("p", { class: "small muted" }, "On each feedback you choose whether star photos are OK to share. Shared ones may appear on " + RELEASE_PLACES.join(", ") + ", with the experiment and age range only."),
           w);
         return;
       }
       const intro = st === "waiting"
-        ? [h("p", {}, h("span", { class: "status new" }, "Waiting for our check"), " We got your signed form from " + c.signer + ". Photos and videos turn on as soon as we check it. You can send written feedback in the meantime."),
+        ? [h("p", {}, h("span", { class: "status new" }, "Waiting for our check"), " We got your signed form from " + c.signer + ". Starring turns on as soon as we check it. Written feedback and photos without faces work now."),
            h("p", { class: "small muted" }, "Need to fix something? Upload a new form below and it replaces the old one.")]
         : st === "withdrawn"
-        ? [h("p", {}, h("span", { class: "status" }, "Permission taken back"), " Your account is set to written feedback only. To turn photos and videos back on, send a new signed form.")]
-        : [h("p", {}, "Right now you can send written feedback. To attach photos and videos of your kids doing the experiments, we need a hand-signed parent consent form on file first.")];
+        ? [h("p", {}, h("span", { class: "status" }, "Permission taken back"), " Your kids can't star right now. To turn starring back on, send a new signed form.")]
+        : [h("p", {}, "Want your kids to star in their experiment photos and videos, faces and all? We need a hand-signed parent consent form on file first. Written feedback and photos without faces don't need one.")];
       const err = h("div");
       const agree = h("input", { type: "checkbox" });
       const sig = h("input", { type: "text", id: "csig", autocomplete: "name", maxlength: "100", placeholder: "Your full name" });
@@ -415,7 +417,7 @@
         h("ol", { class: "small", style: { paddingLeft: "1.2em" } },
           h("li", {}, "Download the ", h("a", { href: "sheets/parent-consent-form.pdf", target: "_blank", rel: "noopener" }, "parent consent form (PDF)"), ", print it, fill it in by hand, and sign it."),
           h("li", {}, "Take a clear photo or scan of it and upload it below. Teachers, upload one signed form per child. You can also email forms to " + CFG.CONTACT_EMAIL + "."),
-          h("li", {}, "We check every form, usually within a few days. Then photos and videos turn on for your account.")),
+          h("li", {}, "We check every form, usually within a few days. Then starring turns on for your account.")),
         h("div", { class: "callout small" }, h("b", {}, "By sending the form, you agree that"), h("ul", { style: { margin: "6px 0 0", paddingLeft: "1.2em" } }, ...CONSENT_POINTS.map(t => h("li", {}, t)))),
         h("div", { class: "field" }, h("label", { class: "check" }, agree, h("span", {}, "I agree, and the signed form I'm uploading is real and signed by me (or by each child's parent or guardian)."))),
         h("div", { class: "field" }, h("label", { for: "csig" }, "Type your full name"), sig),
@@ -497,21 +499,51 @@
 
     let consent = null;
     try { consent = await B.getMyConsent(); } catch (e) { consent = null; }
-    const canUpload = consentOk(consent);
+    const canStar = consentOk(consent);
     const shareCheck = h("input", { type: "checkbox", name: "share", checked: true });
-    const mediaSection = canUpload
-      ? h("div", { class: "field" }, h("label", { for: "files" }, "Photos or videos (optional)"),
-          h("div", { class: "reminder", role: "note" }, "No names, school logos or anything that shows where you live."),
-          h("p", { class: "hint" }, "Up to " + B.limits.MAX_FILES + " files. Photos are shrunk automatically before they upload. Videos can be up to " + B.limits.MAX_SECONDS + " seconds and " + (CFG.MAX_VIDEO_MB || 50) + " MB."),
-          fileInput, fileList,
-          h("label", { class: "check", style: { marginTop: "10px" } }, shareCheck,
-            h("span", {}, "OK to share these photos and videos on " + RELEASE_PLACES[0] + ", on " + RELEASE_PLACES[1] + ", and in " + RELEASE_PLACES[2] + ". Uncheck to keep them private.")))
-      : h("div", { class: "callout small" },
-          h("b", {}, "Want to send photos or videos?"),
-          h("p", { style: { margin: "6px 0 8px" } }, consentState(consent) === "waiting"
-            ? "Your signed parent consent form is waiting for our check. Photos and videos turn on as soon as we check it. Written feedback works now."
-            : "Photos and videos need a hand-signed parent consent form on file first. Written feedback works now."),
-          consentState(consent) === "waiting" ? null : h("a", { class: "btn small sun", href: "#/account" }, "Set up photo consent on My account"));
+    const shareLabel = () => h("label", { class: "check", style: { marginTop: "10px" } }, shareCheck,
+      h("span", {}, "OK to share these on " + RELEASE_PLACES[0] + ", on " + RELEASE_PLACES[1] + ", and in " + RELEASE_PLACES[2] + ", never with your kid's name. Uncheck to keep them private."));
+    const limitsHint = () => h("p", { class: "hint" }, "Up to " + B.limits.MAX_FILES + " files. Photos are shrunk automatically before they upload. Videos can be up to " + B.limits.MAX_SECONDS + " seconds and " + (CFG.MAX_VIDEO_MB || 50) + " MB.");
+    const uploadArea = h("div", { class: "field", style: { marginTop: "14px" } });
+    let mode = "none";
+    const MODES = [
+      ["none", "No thanks", "Just my written feedback."],
+      ["no-faces", "Yes, photos or videos without faces", "Show hands and the experiment. No faces, names, school logos, or anything that shows where you live. You choose whether they can be shared."],
+      ["star", "Yes, and my kid wants to star in it!", "Faces welcome. With a signed parent consent form on file, these can be shared in Kids in the Lab, on Galler Girls social media, and in talks and school visits. Never with your kid's name."]
+    ];
+    function drawUpload() {
+      files = []; fileInput.value = ""; fileList.replaceChildren();
+      if (mode === "none") { uploadArea.replaceChildren(); return; }
+      if (mode === "no-faces") {
+        uploadArea.replaceChildren(
+          h("label", { for: "files" }, "Your photos or videos"),
+          h("div", { class: "reminder", role: "note" }, "No faces, names, school logos or anything that shows where you live."),
+          limitsHint(), fileInput, fileList, shareLabel());
+        return;
+      }
+      if (canStar) {
+        uploadArea.replaceChildren(
+          h("label", { for: "files" }, "Your star photos or videos"),
+          h("div", { class: "reminder", role: "note" }, "Faces are OK. Still no names, school logos or anything that shows where you live."),
+          limitsHint(), fileInput, fileList, shareLabel());
+        return;
+      }
+      uploadArea.replaceChildren(h("div", { class: "callout small", style: { margin: 0 } },
+        h("b", {}, consentState(consent) === "waiting" ? "Almost there!" : "First, a parent signs a consent form"),
+        h("p", { style: { margin: "6px 0 8px" } }, consentState(consent) === "waiting"
+          ? "Your signed parent consent form is waiting for our check. Starring turns on as soon as we check it, usually within a few days. You can send photos without faces today."
+          : "To keep kids safe, a parent or guardian needs to print, sign, and upload our consent form before kids can star with their faces. It takes about five minutes, and you only do it once. You can send photos without faces today."),
+        consentState(consent) === "waiting" ? null : h("a", { class: "btn small sun", href: "#/account" }, "Set up starring on My account")));
+    }
+    const modeChoices = h("div", { class: "photo-choices", role: "radiogroup", "aria-label": "Add photos or videos" },
+      ...MODES.map(([v, title, desc]) => {
+        const input = h("input", { type: "radio", name: "photomode", value: v, checked: v === "none" });
+        input.addEventListener("change", () => { mode = v; drawUpload(); err.replaceChildren(); });
+        return h("label", { class: "photo-choice" }, input, h("span", {}, h("b", {}, title), h("small", {}, desc)));
+      }));
+    const mediaSection = h("div", { class: "field" },
+      h("span", { class: "label" }, "Want to add photos or videos to your feedback?"),
+      modeChoices, uploadArea);
     const f = h("form", { class: "form" },
       h("h1", {}, "Send feedback"),
       h("p", { class: "muted" }, "Flops are just as helpful as wins. Tell us exactly what happened."),
@@ -529,8 +561,7 @@
       h("div", { class: "callout small" }, h("b", {}, "Ideas for this experiment"), hintBox),
       mediaSection,
       h("div", { class: "field" }, h("label", { class: "check" }, h("input", { type: "checkbox", name: "mediaOk" }),
-        h("span", {}, canUpload ? "I'm the grown-up on this account. I checked that my photos and videos follow the reminder above, and I'm OK with The Galler Girls using this feedback to improve the experiments and books."
-          : "I'm the grown-up on this account, and I'm OK with The Galler Girls using this feedback to improve the experiments and books."))),
+        h("span", {}, "I'm the grown-up on this account. Any photos and videos follow the reminder above, and I'm OK with The Galler Girls using this feedback to improve the experiments and books."))),
       h("button", { class: "btn", type: "submit" }, "Send feedback")
     );
     function updateHints() { const e = exp(f.experiment.value); hintBox.replaceChildren(...e.tellUs.map(t => h("li", {}, t))); }
@@ -541,14 +572,16 @@
       if (!rating) { err.replaceChildren(errorBox("Tap a star rating.")); return; }
       if (!f.mediaOk.checked) { err.replaceChildren(errorBox("Please check the box at the bottom.")); return; }
       if (!f.results.value.trim() && !f.hard.value.trim() && !f.improve.value.trim() && !files.length) { err.replaceChildren(errorBox("Tell us at least a little about how it went.")); return; }
+      if (mode === "star" && !canStar) { err.replaceChildren(errorBox("Starring needs a signed parent consent form on file first. Pick \u201cNo thanks\u201d or \u201cwithout faces\u201d to send your feedback now.")); window.scrollTo(0, 0); return; }
+      if (mode !== "none" && !files.length) { err.replaceChildren(errorBox("Choose at least one photo or video, or pick \u201cNo thanks.\u201d")); window.scrollTo(0, 0); return; }
       const btn = f.querySelector("button[type=submit]");
       await busy(btn, "Sending...", async () => {
         try {
           await B.createSubmission({
             experiment: f.experiment.value, kid_id: f.kid.value, worked: f.worked.value, rating,
             results: f.results.value.trim() || null, hard_part: f.hard.value.trim() || null, improve: f.improve.value.trim() || null,
-            media_ok: true, share_ok: canUpload && shareCheck.checked
-          }, canUpload ? files : [], (m) => { btn.textContent = m; });
+            media_ok: true, photo_mode: mode, share_ok: (mode === "no-faces" || (mode === "star" && canStar)) && shareCheck.checked
+          }, mode === "none" ? [] : files, (m) => { btn.textContent = m; });
           render(h("div", { class: "narrow form" }, h("h1", {}, "Thank you!"),
             h("p", {}, "The Galler Girls read every single one. Your feedback helps make the experiments work for kids everywhere."),
             h("div", { class: "hero-actions" }, h("a", { class: "btn", href: "#/account" }, "See my feedback"), h("a", { class: "btn ghost", href: "#/experiments" }, "Try another experiment"))));
@@ -604,7 +637,7 @@
     const listBox = h("div");
     const fExp = h("select", {}, h("option", { value: "" }, "All experiments"), ...EXPS.map(e => h("option", { value: e.id }, e.lead + ": " + e.title)));
     const fStatus = h("select", {}, h("option", { value: "" }, "Any status"), ...["new", "reviewed", "used"].map(s => h("option", { value: s }, s)));
-    const fShare = h("select", {}, h("option", { value: "" }, "All feedback"), h("option", { value: "share" }, "OK to share"), h("option", { value: "media" }, "Has photos or videos"), h("option", { value: "written" }, "Written only"));
+    const fShare = h("select", {}, h("option", { value: "" }, "All feedback"), h("option", { value: "share" }, "OK to share"), h("option", { value: "star" }, "Starring (faces)"), h("option", { value: "no-faces" }, "Photos without faces"), h("option", { value: "written" }, "Written only"));
     const stats = h("div", { class: "stats" }, ...EXPS.map(e => {
       const rows = all.filter(s => s.experiment === e.id);
       const avg = rows.length ? (rows.reduce((a, s) => a + s.rating, 0) / rows.length).toFixed(1) : "–";
@@ -614,9 +647,10 @@
     function galleryButtons(s) {
       const media = s.submission_media || [];
       if (!media.length) return null;
-      if (!ownerOk(s)) return h("p", { class: "small muted", style: { margin: "6px 0 0" } }, "This account doesn't have consent on file right now. Don't share these.");
-      if (!s.share_ok) return h("p", { class: "small muted", style: { margin: "6px 0 0" } }, "The parent marked these private. Don't share them.");
-      return h("div", { class: "toolbar", style: { marginTop: "8px", marginBottom: 0 } }, ...media.map((m, i) => {
+      if (s.photo_mode === "star" && !ownerOk(s)) return h("p", { class: "small muted", style: { margin: "6px 0 0" } }, "This account doesn't have consent on file right now. Don't share these.");
+      if (!s.share_ok) return h("p", { class: "small muted", style: { margin: "6px 0 0" } }, "The parent marked these private. Don't share them." + (s.photo_mode !== "star" ? " Remove any that show a face." : ""));
+      const tip = s.photo_mode !== "star" ? h("p", { class: "small", style: { margin: "6px 0 0", width: "100%" } }, h("b", {}, "No-faces upload. "), "Before adding, make sure there are no faces, names, school logos, or anything that shows where they live. If there's a face, remove it instead.") : null;
+      return h("div", { class: "toolbar", style: { marginTop: "8px", marginBottom: 0 } }, tip, ...media.map((m, i) => {
         const gid = B.galleryId(s.id, m.path), on = inGallery.has(gid);
         const label = (m.mime.startsWith("video") ? "video " : "photo ") + (i + 1);
         const b = h("button", { class: "btn small" + (on ? " ghost" : " sun"), type: "button" }, on ? "Remove " + label + " from gallery" : "Add " + label + " to gallery");
@@ -630,7 +664,8 @@
     async function draw() {
       const has = (s) => (s.submission_media || []).length > 0;
       const rows = all.filter(s => (!fExp.value || s.experiment === fExp.value) && (!fStatus.value || s.status === fStatus.value)
-        && (!fShare.value || (fShare.value === "share" ? (s.share_ok && ownerOk(s)) : fShare.value === "media" ? has(s) : !has(s))));
+        && (!fShare.value || (fShare.value === "share" ? (s.share_ok && (s.photo_mode !== "star" || ownerOk(s)))
+          : fShare.value === "written" ? !has(s) : (has(s) && s.photo_mode === fShare.value))));
       if (!rows.length) { listBox.replaceChildren(h("p", { class: "muted" }, "No feedback matches.")); return; }
       const items = [];
       for (const s of rows) {
@@ -656,9 +691,9 @@
     fExp.addEventListener("change", draw); fStatus.addEventListener("change", draw); fShare.addEventListener("change", draw);
     const csv = h("button", { class: "btn ghost small" }, "Download all as spreadsheet (CSV)");
     csv.addEventListener("click", () => {
-      const cols = ["created_at", "experiment", "kid", "age_range", "role", "org", "worked", "rating", "results", "hard_part", "improve", "files", "ok_to_share", "consent_on_file", "status", "admin_note"];
+      const cols = ["created_at", "experiment", "kid", "age_range", "role", "org", "worked", "rating", "results", "hard_part", "improve", "files", "photo_type", "ok_to_share", "consent_on_file", "status", "admin_note"];
       const esc = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
-      const lines = [cols.join(",")].concat(all.map(s => [s.created_at, s.experiment, s.kids && s.kids.nickname, s.kids && s.kids.age_range, s.profiles && s.profiles.role, s.profiles && s.profiles.org_name, s.worked, s.rating, s.results, s.hard_part, s.improve, (s.submission_media || []).length, s.share_ok ? "yes" : "no", ownerOk(s) ? "yes" : "no", s.status, s.admin_note].map(esc).join(",")));
+      const lines = [cols.join(",")].concat(all.map(s => [s.created_at, s.experiment, s.kids && s.kids.nickname, s.kids && s.kids.age_range, s.profiles && s.profiles.role, s.profiles && s.profiles.org_name, s.worked, s.rating, s.results, s.hard_part, s.improve, (s.submission_media || []).length, s.photo_mode, s.share_ok ? "yes" : "no", ownerOk(s) ? "yes" : "no", s.status, s.admin_note].map(esc).join(",")));
       const a = h("a", { href: URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" })), download: "experiment-feedback.csv" });
       document.body.append(a); a.click(); a.remove();
     });
@@ -693,19 +728,21 @@
       h("ul", {},
         h("li", {}, h("b", {}, "From the grown-up. "), "Your name, email, and password, so you can log in and we can reach you if something goes wrong. Whether you're a parent or a teacher, plus your school or club name if you're a teacher, so we know what setting the feedback came from. The date you gave permission."),
         h("li", {}, h("b", {}, "About each kid. "), "A first name or nickname and an age range, so we can tell which experiments work for which ages. Nothing else."),
-        h("li", {}, h("b", {}, "Written feedback you choose to send. "), "Ratings and written answers, so we can see what worked and fix what didn't. Any logged-in grown-up can send this."),
-        h("li", {}, h("b", {}, "A parent consent form, only if you want to send photos or videos. "), "Your typed name, the date, and a photo or scan of the hand-signed consent form, so we have proof of your permission."),
-        h("li", {}, h("b", {}, "Photos and videos, only with consent on file. "), "They help us see how the experiments really went. Photos are shrunk before they upload. Nothing should show names, school logos, or anything that shows where you live.")),
+        h("li", {}, h("b", {}, "Written feedback you choose to send. "), "Ratings and written answers, so we can see what worked and fix what didn't."),
+        h("li", {}, h("b", {}, "Photos or videos without faces, if you choose. "), "Hands and the experiment only, so we can see how it really went."),
+        h("li", {}, h("b", {}, "Star photos and videos with faces, only with consent on file. "), "Your typed name, the date, and a photo or scan of the hand-signed parent consent form are kept as proof of your permission.")),
+      h("p", {}, "Photos are shrunk before they upload. No photo or video should show names, school logos, or anything that shows where you live."),
       h("p", {}, "We use your feedback only to improve the experiments and the books. We may describe what testers found in general terms, without names. We never sell your information, we don't show ads, and we don't use it to market to you or your kids."),
-      h("h2", {}, "Two levels of feedback"),
+      h("h2", {}, "Your choices when you send feedback"),
       h("ul", {},
-        h("li", {}, h("b", {}, "Logged in. "), "Any grown-up with a verified account can send written feedback."),
-        h("li", {}, h("b", {}, "Parent consent on file. "), "To attach photos or videos of kids, the parent (or each child's parent, for teachers) prints, signs, and sends our parent consent form. We check every form before photos and videos are turned on for that account.")),
+        h("li", {}, h("b", {}, "Written feedback only. "), "Any grown-up with a verified account."),
+        h("li", {}, h("b", {}, "Add photos or videos without faces. "), "Any grown-up with a verified account. You choose whether they're OK to share. If one shows a face by mistake, we delete it and never share it."),
+        h("li", {}, h("b", {}, "Let your kid star, faces and all. "), "The parent (or each child's parent, for teachers) prints, signs, and sends our parent consent form first. We check every form before starring is turned on for that account.")),
       h("h2", {}, "Sharing photos and videos"),
-      h("p", {}, "On each feedback with photos or videos, you choose whether they're OK to share. Only those, from accounts with consent on file, can appear on " + RELEASE_PLACES[0] + " (the Kids in the Lab gallery), on " + RELEASE_PLACES[1] + ", and in " + RELEASE_PLACES[2] + ". They show the experiment and age range only, never a child's name. Uploads you mark private are seen only by you and The Galler Girls."),
-      h("p", {}, "You can take back permission anytime on My account or by emailing us. That deletes every photo and video from your account right away and removes them from the gallery. We'll also take down any social media posts that used them within 30 days. We can't pull back copies other people may have already saved, and we can't undo a talk that already happened."),
+      h("p", {}, "On each feedback with photos or videos, you choose whether they're OK to share. Only those can appear on " + RELEASE_PLACES[0] + " (the Kids in the Lab gallery), on " + RELEASE_PLACES[1] + ", and in " + RELEASE_PLACES[2] + ". They show the experiment and age range only, never a child's name. Star photos with faces can only be shared once your consent form is checked. Anything you mark private is seen only by you and The Galler Girls."),
+      h("p", {}, "You can take back starring permission anytime on My account or by emailing us. That deletes every photo and video from your account right away and removes them from the gallery. We'll also take down any social media posts that used them within 30 days. We can't pull back copies other people may have already saved, and we can't undo a talk that already happened."),
       h("h2", {}, "Who sees it"),
-      h("p", {}, "Only The Galler Girls, the authors of the books, except photos and videos you marked OK to share after your consent form was checked. You can see your own account and feedback. No other family, teacher, or visitor can see anything you send."),
+      h("p", {}, "Only The Galler Girls, the authors of the books, except photos and videos you marked OK to share (star photos only after your consent form was checked). You can see your own account and feedback. No other family, teacher, or visitor can see anything you send."),
       h("h2", {}, "Services that hold the information for us"),
       h("p", {}, "We don't sell or give your information to anyone. These companies store or deliver it for us, only to run this site."),
       h("ul", {},

@@ -7,8 +7,9 @@ rules_version = '2';
 // In plain words:
 // - Each grown-up can only upload into their own folder, and only after verifying their email.
 // - Signed parent consent forms (photo or PDF, under 10 MB) go in uploads/{their id}/consent/.
-// - Photos (under 10 MB, shrunk by the site first) and videos (under 50 MB) are only allowed
-//   once that account's consent form is on file: checked by an admin and not taken back.
+// - Photos (under 10 MB, shrunk by the site first) and videos (under 50 MB):
+//     files named nf-...   (no faces) any verified grown-up
+//     files named star-... (faces)    only once that account's consent form is on file
 // - Only the family who uploaded a file, or an admin, can view or delete it.
 // - Anyone can view a photo or video an admin added to the public gallery. Consent forms never can be.
 // - Nothing else in storage can be read or written from the website.
@@ -39,8 +40,9 @@ service firebase.storage {
           (folder == 'consent' && fileName.matches('consent-form-.*')
             && (request.resource.contentType.matches('image/.*') || request.resource.contentType == 'application/pdf')
             && request.resource.size < 10 * 1024 * 1024)
-          // Feedback photos and videos, only with consent on file
-          || (folder != 'consent' && consentOk(uid)
+          // Feedback photos and videos: no-faces for everyone, star only with consent on file
+          || (folder != 'consent'
+            && (fileName.matches('nf-.*') || (fileName.matches('star-.*') && consentOk(uid)))
             && ((request.resource.contentType.matches('image/.*') && request.resource.size < 10 * 1024 * 1024)
               || (request.resource.contentType.matches('video/.*') && request.resource.size < 50 * 1024 * 1024)))
         );
