@@ -30,9 +30,11 @@ window.SITE_CONFIG = {
   // How long feedback, photos, and videos are kept before they're deleted.
   RETENTION_YEARS: 2,
 
-  // Spam protection for the no-login feedback form (Firebase App Check with reCAPTCHA v3).
-  // Paste the reCAPTCHA v3 *site key* here after setting it up. The secret key goes only in Firebase.
+  // Spam protection for the no-login feedback form (Firebase App Check with reCAPTCHA).
+  // Paste the reCAPTCHA *site key* here (it's public). A secret key, if you have one, goes only in Firebase.
+  // RECAPTCHA_TYPE is "enterprise" for a key made in Google Cloud's reCAPTCHA page, or "v3" for a classic v3 key.
   RECAPTCHA_SITE_KEY: "",
+  RECAPTCHA_TYPE: "enterprise",
 
   // Upload limits (the security rules enforce the same limits on the server)
   MAX_FILES: 4,

@@ -74,7 +74,10 @@
     const F = window.FB;
     const app = F.initializeApp(cfg.FIREBASE);
     if (cfg.RECAPTCHA_SITE_KEY) {
-      try { F.initializeAppCheck(app, { provider: new F.ReCaptchaV3Provider(cfg.RECAPTCHA_SITE_KEY), isTokenAutoRefreshEnabled: true }); }
+      try {
+        const Provider = cfg.RECAPTCHA_TYPE === "v3" ? F.ReCaptchaV3Provider : F.ReCaptchaEnterpriseProvider;
+        F.initializeAppCheck(app, { provider: new Provider(cfg.RECAPTCHA_SITE_KEY), isTokenAutoRefreshEnabled: true });
+      }
       catch (e) { console.warn("App Check not started", e); }
     }
     const auth = F.getAuth(app), db = F.getFirestore(app), storage = F.getStorage(app);
