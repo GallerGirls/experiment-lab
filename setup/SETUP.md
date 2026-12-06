@@ -1,6 +1,6 @@
 # Launching the Experiment Lab with Firebase
 
-Here is how the pieces fit together. **Firebase** holds the grown-up accounts, the feedback, and the private photos and videos, and it sends the sign-up emails for you. **GitHub Pages** shows the website itself for free from the GallerGirls/experiment-lab repo, and any push to `main` updates the live site. **GoDaddy** points lab.gallergirls.com at GitHub Pages.
+Here is how the pieces fit together. **Firebase** holds the grown-up accounts, the feedback, and the private photos and videos. **Resend** sends the sign-up and password emails from support@gallergirls.com. **GitHub Pages** shows the website itself for free from the GallerGirls/experiment-lab repo, and any push to `main` updates the live site. **GoDaddy** points lab.gallergirls.com at GitHub Pages.
 
 You'll make a brand-new Firebase project just for this site. Your other project, **kindness-crew-2439b**, is never opened or changed, and it stays on the free Spark plan.
 
@@ -109,3 +109,20 @@ A budget alert warns you. It doesn't stop charges by itself. If you ever get an 
 ## Keeping secrets out of GitHub
 
 Everything in this repo is safe to keep in GitHub, including `config.js`, because Firebase web settings aren't secret. Never add your Google password, a Firebase **service account** file (a .json file whose name includes "adminsdk"), or anything labeled "private key." The `.gitignore` file blocks the common ones automatically.
+
+## How it's set up now (December 2026)
+
+- **Live site:** https://lab.gallergirls.com, served by GitHub Pages from `main` in GallerGirls/experiment-lab, with HTTPS enforced. GoDaddy has a CNAME `lab` pointing to `gallergirls.github.io`.
+- **Firebase project:** ID `galler-girls-lab`, display name Galler Girls Lab, on Blaze with a $5 budget alert. The Google Cloud $300 free trial ends around March 5, 2027. Near then, open console.cloud.google.com/billing and click **Activate** if it appears, so uploads keep working.
+- **Storage:** bucket `galler-girls-lab.firebasestorage.app` in US-WEST1, the no-cost location.
+- **Emails:** Firebase Authentication, then Templates, then SMTP settings send through Resend. Host `smtp.resend.com`, port 587, STARTTLS, username `resend`, password is a Resend API key with sending access to gallergirls.com only. Sender `support@gallergirls.com`. The Firebase template editor is blocked for this project, so the email name comes from the project's display name.
+- **Resend domain records in GoDaddy:** TXT `resend._domainkey`, CNAME `send` and CNAME `rsend`. Receiving is off in Resend, so support@ mail still goes to Microsoft 365.
+- **GoDaddy SMTP Authentication** for support@ is turned off. It isn't needed.
+- **Admins:** listed in Firestore under `admins`, one document per admin, with the person's Authentication User UID as the document ID.
+
+### Adding Cheyenne as an admin
+
+1. Firebase, **Authentication**, **Users**, then **Add user**. Enter her email and a password she chooses.
+2. Copy her new **User UID**.
+3. Firestore, **Data**, open `admins`, then **Add document**. Paste her UID as the Document ID and add a `name` field with value `Cheyenne`.
+4. She logs in at lab.gallergirls.com and clicks **Admin**.
