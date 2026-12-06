@@ -11,6 +11,7 @@
   --shadow: 0 2px 0 rgba(31,42,68,.08), 0 10px 30px -12px rgba(31,42,68,.25);
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { scroll-behavior: smooth; }
 body {
   margin: 0; color: var(--ink); background: var(--paper);
