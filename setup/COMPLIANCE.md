@@ -14,7 +14,7 @@ This guide is for a COPPA Safe Harbor reviewer (for example PRIVO or kidSAFE) or
 | Who | Account? | What they provide |
 |---|---|---|
 | Anyone | No | Nothing to download instructions. |
-| Anyone, including children | No | Optional written feedback: experiment, how it went, optional age range. No name, email, or contact info is requested. |
+| Anyone, including children | No | Optional written feedback: a STEM name, experiment, how it went, optional age range. No real name, email, or contact info is requested. |
 | Parent, guardian, teacher, or club leader | Yes (email + password, email verified) | Their own name, email, role, school or club name (teachers), consent |
 | Children | Never hold accounts | Only the no-account written feedback above. Children can't upload photos or videos. |
 
@@ -26,7 +26,7 @@ This guide is for a COPPA Safe Harbor reviewer (for example PRIVO or kidSAFE) or
 | Consent record (checkbox, consent version, timestamp) | Adult at sign-up | Proof of permission | Firestore `users` | The adult; admins | Until the account is deleted |
 | Child nickname and age range | Adult | Know which ages each experiment works for | Firestore `users/{uid}/kids` | The adult; admins | Until removed or account deleted |
 | Feedback (ratings and written answers) | Adult | Improve the experiments and books | Firestore `submissions` | The adult; admins | Up to 2 years, then deleted |
-| No-account written feedback (experiment, worked, rating, answers, optional age range) | Anyone, often a child | Improve the experiments and books | Firestore `publicFeedback` | Admins only | Up to 2 years, then deleted |
+| No-account written feedback (STEM name, experiment, worked, rating, answers, optional age range) | Anyone, often a child | Improve the experiments and books | Firestore `publicFeedback` | Admins only | Up to 2 years, then deleted |
 | Photos and videos without faces (optional) | Adult uploads | See how the experiments went | Cloud Storage `uploads/{uid}/{feedbackId}/nf-*` (US-WEST1) | The adult; admins; public only if marked OK to share and added to the gallery | Up to 2 years, or sooner if deleted or consent is withdrawn |
 | Star photos and videos with faces (optional, consent on file only) | Adult uploads | Show kids doing the experiments | Cloud Storage `uploads/{uid}/{feedbackId}/star-*` | The adult; admins; public only if marked OK to share and added to the gallery | Up to 2 years, or sooner if deleted or consent is withdrawn |
 | Parent consent record (typed name, places, version, signed, checked, and withdrawn times) | Adult | Proof of permission for photos and videos | Firestore `consents/{uid}` | The adult; admins | Until the account is deleted |
@@ -36,7 +36,7 @@ This guide is for a COPPA Safe Harbor reviewer (for example PRIVO or kidSAFE) or
 
 ## Consent flow
 
-0. **No-account written feedback.** Anyone can send written feedback without an account. The form asks for no names and reminds kids not to type their name, school, email, phone number, or where they live. The site blanks out email addresses and phone numbers before saving, and the database rules refuse text containing an email address or 7 or more digits in a row. Admins delete anything personal that slips through, and this feedback is never published as written. The intent is to collect no personal information from children, so no parental consent is needed for this path. Spam is limited with Firebase App Check (reCAPTCHA v3).
+0. **No-account written feedback.** Anyone can send written feedback without an account. The form asks for no real names. Instead the child picks a STEM name built only from fixed science word lists and a number (for example "Curious Comet 27"), enforced by the database rules, so it can't be a real name or contact information. It is remembered only in the browser's local storage on that device and is used only to see when feedback comes from the same child. No device identifiers or tracking are used. The form also reminds kids not to type their name, school, email, phone number, or where they live. The site blanks out email addresses and phone numbers before saving, and the database rules refuse text containing an email address or 7 or more digits in a row. Admins delete anything personal that slips through, and this feedback is never published as written. The intent is to collect no personal information from children, so no parental consent is needed for this path. Spam is limited with Firebase App Check (reCAPTCHA v3).
 1. **Notice before sign-up.** The sign-up page summarizes what's collected, how it's used, and how long it's kept, and links to the full privacy notice.
 2. **Adult-only accounts.** The adult checks "I'm the parent, guardian or teacher, and I give permission for my kids to use this site." The consent version and time are saved.
 3. **Email verification.** Adding kids or sending feedback is blocked by the security rules until the adult verifies their email.

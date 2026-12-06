@@ -124,7 +124,7 @@
     const shapePublic = (id, d) => ({
       id, source: "public", experiment: d.experiment, worked: d.worked, rating: d.rating,
       results: d.results, hard_part: d.hardPart, improve: d.improve, status: d.status, admin_note: d.adminNote,
-      created_at: iso(d.createdAt), owner_id: null, kids: { nickname: null, age_range: d.ageRange }, profiles: null,
+      created_at: iso(d.createdAt), owner_id: null, stem_name: d.stemName || null, kids: { nickname: d.stemName || null, age_range: d.ageRange }, profiles: null,
       submission_media: [], photo_mode: "none", share_ok: false
     });
     const delFile = (path) => F.deleteObject(F.ref(storage, path)).catch(e => { if (e.code !== "storage/object-not-found") throw e; });
@@ -306,7 +306,7 @@
       setStatus: wrap(async (id, status, note, isPublic) => { await F.updateDoc(F.doc(db, isPublic ? "publicFeedback" : "submissions", id), { status, adminNote: note || null }); }),
       sendPublicFeedback: wrap(async (f) => {
         await F.addDoc(F.collection(db, "publicFeedback"), {
-          experiment: f.experiment, ageRange: f.age_range || null, worked: f.worked, rating: f.rating,
+          stemName: f.stem_name, experiment: f.experiment, ageRange: f.age_range || null, worked: f.worked, rating: f.rating,
           results: scrub(f.results), hardPart: scrub(f.hard_part), improve: scrub(f.improve),
           status: "new", adminNote: null, createdAt: F.serverTimestamp()
         });
@@ -437,9 +437,9 @@
       async setStatus(sid, status, note, isPublic) { const d = load(); const s = (isPublic ? d.publicFb : d.subs).find(x => x.id === sid); if (s) { s.status = status; s.admin_note = note; save(); } },
       async sendPublicFeedback(f) {
         const d = load(); await wait(200);
-        d.publicFb.unshift({ id: id(), source: "public", experiment: f.experiment, worked: f.worked, rating: f.rating,
+        d.publicFb.unshift({ id: id(), source: "public", stem_name: f.stem_name, experiment: f.experiment, worked: f.worked, rating: f.rating,
           results: scrub(f.results), hard_part: scrub(f.hard_part), improve: scrub(f.improve), status: "new", admin_note: null,
-          created_at: new Date().toISOString(), owner_id: null, kids: { nickname: null, age_range: f.age_range || null }, profiles: null,
+          created_at: new Date().toISOString(), owner_id: null, kids: { nickname: f.stem_name, age_range: f.age_range || null }, profiles: null,
           submission_media: [], photo_mode: "none", share_ok: false });
         save();
       },

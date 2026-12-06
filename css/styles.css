@@ -123,6 +123,10 @@ textarea { min-height: 96px; resize: vertical; }
 .choice-row input:checked + span { color: #fff; }
 .choice-row label:has(input:checked) { background: var(--ink); border-color: var(--ink); color: #fff; }
 .choice-row label:has(input:focus-visible) { outline: 3px solid var(--sun); }
+.stem-card { background: linear-gradient(135deg, #FFF6D6, #FFE9DC); border: 2px solid #E8C55A; border-radius: var(--radius); padding: 18px 20px; margin-bottom: 18px; }
+.stem-hello { font-size: clamp(1.6rem, 4vw, 2.2rem); margin: 0 0 6px; }
+.stem-picker { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.stem-picker select { width: auto; flex: 1 1 120px; }
 .photo-choices { display: grid; gap: 10px; }
 .photo-choice { display: flex; gap: 12px; align-items: flex-start; border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; cursor: pointer; font-weight: 400 !important; background: #FFFDF8; }
 .field label.photo-choice { display: flex; margin: 0; }

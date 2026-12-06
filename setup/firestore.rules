@@ -137,7 +137,7 @@ service cloud.firestore {
     }
 
     // Written feedback anyone can send without an account (often kids).
-    // No names are asked for. Text that contains an email address or 7+ digits in a row is refused.
+    // No real names: kids pick a STEM name made from set words. Text with an email address or 7+ digits in a row is refused.
     // Only admins can read, update, or delete it.
     match /publicFeedback/{fbId} {
       function cleanText(v) {
@@ -145,7 +145,16 @@ service cloud.firestore {
           && !v.matches('(?s).*[^\\s@]+@[^\\s@]+[.][^\\s@]+.*')
           && !v.matches('(?s).*[0-9]{7,}.*'));
       }
-      allow create: if request.resource.data.keys().hasOnly(['experiment', 'ageRange', 'worked', 'rating', 'results', 'hardPart', 'improve', 'status', 'adminNote', 'createdAt'])
+      // STEM names are two words from these lists plus a number from 1 to 99, like 'Curious Comet 27'.
+      // The same lists are in js/app.js. Change both together.
+      function stemOk(n) {
+        return n is string && n.size() <= 40
+          && n.matches('[A-Za-z]+ [A-Za-z]+ [1-9][0-9]?')
+          && n.split(' ')[0] in ['Bouncy', 'Brave', 'Breezy', 'Bright', 'Clever', 'Cosmic', 'Curious', 'Daring', 'Dazzling', 'Electric', 'Fizzy', 'Glowing', 'Gusty', 'Humming', 'Jolly', 'Lucky', 'Magnetic', 'Mighty', 'Nimble', 'Plucky', 'Quick', 'Rapid', 'Speedy', 'Sparky', 'Swift', 'Turbo', 'Zesty', 'Zippy']
+          && n.split(' ')[1] in ['Atom', 'Beaker', 'Circuit', 'Comet', 'Crystal', 'Engine', 'Falcon', 'Galaxy', 'Gizmo', 'Glider', 'Laser', 'Magnet', 'Meteor', 'Molecule', 'Nebula', 'Neutron', 'Orbit', 'Photon', 'Pixel', 'Prism', 'Proton', 'Pulsar', 'Quasar', 'Radish', 'Robot', 'Rocket', 'Satellite', 'Sprocket', 'Turbine', 'Volcano'];
+      }
+      allow create: if request.resource.data.keys().hasOnly(['stemName', 'experiment', 'ageRange', 'worked', 'rating', 'results', 'hardPart', 'improve', 'status', 'adminNote', 'createdAt'])
+        && stemOk(request.resource.data.stemName)
         && request.resource.data.experiment in ['glider', 'wind-house', 'radish', 'solar-fan', 'water-filter']
         && (request.resource.data.ageRange == null || request.resource.data.ageRange in ageRanges())
         && request.resource.data.worked in ['yes', 'sort of', 'no']

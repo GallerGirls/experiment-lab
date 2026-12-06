@@ -5,6 +5,19 @@
   const app = document.getElementById("app");
   const nav = document.getElementById("nav");
   const AGE_RANGES = ["Under 8", "8 to 9", "10 to 11", "12 to 13", "14 and up"];
+  // STEM names are built only from these words plus a number, so kids can't type a real name.
+  // The same lists are in setup/firestore.rules. Change both together.
+  const STEM_ADJ = ["Bouncy", "Brave", "Breezy", "Bright", "Clever", "Cosmic", "Curious", "Daring", "Dazzling", "Electric", "Fizzy", "Glowing", "Gusty", "Humming", "Jolly", "Lucky", "Magnetic", "Mighty", "Nimble", "Plucky", "Quick", "Rapid", "Speedy", "Sparky", "Swift", "Turbo", "Zesty", "Zippy"];
+  const STEM_NOUN = ["Atom", "Beaker", "Circuit", "Comet", "Crystal", "Engine", "Falcon", "Galaxy", "Gizmo", "Glider", "Laser", "Magnet", "Meteor", "Molecule", "Nebula", "Neutron", "Orbit", "Photon", "Pixel", "Prism", "Proton", "Pulsar", "Quasar", "Radish", "Robot", "Rocket", "Satellite", "Sprocket", "Turbine", "Volcano"];
+  const STEM_KEY = "bqbf-stem-name";
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const newStemName = () => ({ adj: pick(STEM_ADJ), noun: pick(STEM_NOUN), num: 1 + Math.floor(Math.random() * 99) });
+  const stemText = (n) => n.adj + " " + n.noun + " " + n.num;
+  function loadStemName() {
+    try { const v = JSON.parse(localStorage.getItem(STEM_KEY)); if (v && STEM_ADJ.includes(v.adj) && STEM_NOUN.includes(v.noun) && v.num >= 1 && v.num <= 99) return v; } catch (e) { /* not available */ }
+    return null;
+  }
+  function saveStemName(n) { try { localStorage.setItem(STEM_KEY, JSON.stringify(n)); } catch (e) { /* not available */ } }
   const WORKED = [["yes", "Yes!"], ["sort of", "Sort of"], ["no", "Not yet"]];
   const RELEASE_PLACES = ["the Experiment Lab website", "Galler Girls social media", "talks and school visits"];
   const CONSENT_POINTS = [
@@ -48,7 +61,7 @@
   // ---------- nav ----------
   async function renderNav() {
     const user = await B.currentUser();
-    const items = [h("a", { href: "#/experiments" }, "Experiments"), h("a", { href: "#/gallery" }, "Kids in the Lab")];
+    const items = [h("a", { href: "#/" }, "Home"), h("a", { href: "#/experiments" }, "Experiments"), h("a", { href: "#/gallery" }, "Kids in the Lab")];
     if (user) {
       items.push(h("a", { href: "#/feedback" }, "Send feedback"));
       items.push(h("a", { href: "#/account" }, "My account"));
@@ -480,8 +493,31 @@
     }
     drawStars();
     const hintBox = h("ul", { class: "small muted" });
+    const saved = loadStemName();
+    let stem = saved || newStemName();
+    const hello = h("h1", { class: "stem-hello" });
+    const adjSel = h("select", { "aria-label": "First word" }, ...STEM_ADJ.map(w => h("option", { value: w }, w)));
+    const nounSel = h("select", { "aria-label": "Second word" }, ...STEM_NOUN.map(w => h("option", { value: w }, w)));
+    const numSel = h("select", { "aria-label": "Number" }, ...Array.from({ length: 99 }, (_, i) => h("option", { value: String(i + 1) }, String(i + 1))));
+    function drawStem() {
+      hello.textContent = "Hi, " + stemText(stem) + "!";
+      adjSel.value = stem.adj; nounSel.value = stem.noun; numSel.value = String(stem.num);
+    }
+    [adjSel, nounSel, numSel].forEach(el => el.addEventListener("change", () => { stem = { adj: adjSel.value, noun: nounSel.value, num: Number(numSel.value) }; drawStem(); }));
+    const shuffle = h("button", { class: "btn small sun", type: "button", onclick: () => { stem = newStemName(); drawStem(); } }, "Shuffle");
+    const picker = h("div", { class: "stem-picker", hidden: true }, adjSel, nounSel, numSel);
+    const pickBtn = h("button", { class: "btn small ghost", type: "button", onclick: () => { picker.hidden = !picker.hidden; } }, "Pick my own");
+    drawStem();
+    const stemCard = h("div", { class: "stem-card" },
+      hello,
+      h("p", { style: { margin: "0 0 10px" } }, saved
+        ? "That's your STEM name. Keep it so we know your feedback is all from you."
+        : "This is your STEM name! We use it instead of your real name, so we know when feedback comes from the same scientist. Like it? Keep it. Want a different one? Shuffle or pick your own."),
+      h("div", { class: "toolbar", style: { margin: 0 } }, shuffle, pickBtn),
+      picker,
+      h("p", { class: "small muted", style: { margin: "10px 0 0" } }, "Already have a STEM name from another computer or tablet? Tap Pick my own and choose the same words."));
     const f = h("form", { class: "form" },
-      h("h1", {}, "Send feedback"),
+      stemCard,
       h("p", { class: "muted" }, "Flops are just as helpful as wins. Tell us exactly what happened. No account needed."),
       h("div", { class: "reminder", role: "note" }, "Don't type your name, your school, an email, a phone number, or where you live. Just tell us about the experiment!"),
       err,
@@ -508,10 +544,12 @@
       const btn = f.querySelector("button[type=submit]");
       await busy(btn, "Sending...", async () => {
         try {
-          await B.sendPublicFeedback({ experiment: f.experiment.value, age_range: f.age.value || null, worked: f.worked.value, rating,
+          await B.sendPublicFeedback({ stem_name: stemText(stem), experiment: f.experiment.value, age_range: f.age.value || null, worked: f.worked.value, rating,
             results: f.results.value.trim() || null, hard_part: f.hard.value.trim() || null, improve: f.improve.value.trim() || null });
-          render(h("div", { class: "narrow form" }, h("h1", {}, "Thank you!"),
+          saveStemName(stem);
+          render(h("div", { class: "narrow form" }, h("h1", {}, "Thank you, " + stemText(stem) + "!"),
             h("p", {}, "The Galler Girls read every single one. Your feedback helps make the experiments work for kids everywhere."),
+            h("p", {}, "Remember your STEM name, ", h("b", {}, stemText(stem)), ", for next time. This device will remember it for you."),
             h("p", { class: "small muted" }, "Grown-ups: want to send photos or videos next time? Make a free account."),
             h("div", { class: "hero-actions" }, h("a", { class: "btn", href: "#/experiments" }, "Try another experiment"), h("a", { class: "btn ghost", href: "#/join" }, "Grown-up sign up"))));
         } catch (e) { err.replaceChildren(errorBox("Couldn't send it. " + e.message)); window.scrollTo(0, 0); }
@@ -647,6 +685,7 @@
     const [subsAll, publicAll, consents] = await Promise.all([B.listAllSubmissions(), B.listPublicFeedback().catch(() => []), B.listConsents().catch(() => [])]);
     const all = subsAll.concat(publicAll).sort((a, b) => b.created_at.localeCompare(a.created_at));
     const isPub = (s) => s.source === "public";
+    const stemCount = {}; publicAll.forEach(s => { if (s.stem_name) stemCount[s.stem_name] = (stemCount[s.stem_name] || 0) + 1; });
     const consentBy = {}; consents.forEach(c => { consentBy[c.uid] = c; });
     let inGallery = new Set();
     try { inGallery = new Set((await B.listGallery()).map(g => g.id)); } catch (e) { /* gallery empty or unavailable */ }
@@ -717,7 +756,8 @@
       const has = (s) => (s.submission_media || []).length > 0;
       const rows = all.filter(s => (!fExp.value || s.experiment === fExp.value) && (!fStatus.value || s.status === fStatus.value)
         && (!fShare.value || (fShare.value === "public" ? isPub(s) : fShare.value === "share" ? (s.share_ok && (s.photo_mode !== "star" || ownerOk(s)))
-          : fShare.value === "written" ? !has(s) : (has(s) && s.photo_mode === fShare.value))));
+          : fShare.value === "written" ? !has(s) : (has(s) && s.photo_mode === fShare.value)))
+        && (!fStem.value.trim() || (s.stem_name || "").toLowerCase().includes(fStem.value.trim().toLowerCase())));
       if (!rows.length) { listBox.replaceChildren(h("p", { class: "muted" }, "No feedback matches.")); return; }
       const items = [];
       for (const s of rows) {
@@ -729,7 +769,7 @@
           del.addEventListener("click", () => { if (!confirm("Delete this feedback for good?")) return; busy(del, "Deleting...", async () => { await B.deletePublicFeedback(s.id); all.splice(all.indexOf(s), 1); draw(); }); });
           btns.append(del);
         }
-        const who = isPub(s) ? "No account (anonymous)" : s.profiles ? (s.profiles.role === "teacher" ? "Teacher" + (s.profiles.org_name ? " · " + s.profiles.org_name : "") : "Parent") + " · " + s.profiles.full_name : "";
+        const who = isPub(s) ? "No account · STEM name " + (s.stem_name || "none") + (s.stem_name ? " · " + stemCount[s.stem_name] + " feedback from this name" : "") : s.profiles ? (s.profiles.role === "teacher" ? "Teacher" + (s.profiles.org_name ? " · " + s.profiles.org_name : "") : "Parent") + " · " + s.profiles.full_name : "";
         items.push(h("div", { class: "sub-item" }, ...subSummary(s),
           h("p", { class: "small muted", style: { margin: "6px 0 0" } }, (s.kids && s.kids.age_range ? "Age " + s.kids.age_range + " · " : "") + who + (ownerOk(s) ? " · consent on file" : "")),
           await mediaThumbs(s.submission_media, async (m, kind) => {
@@ -745,12 +785,13 @@
       }
       listBox.replaceChildren(...items);
     }
-    fExp.addEventListener("change", draw); fStatus.addEventListener("change", draw); fShare.addEventListener("change", draw);
+    const fStem = h("input", { type: "search", placeholder: "Search STEM name", style: { width: "auto" } });
+    fExp.addEventListener("change", draw); fStatus.addEventListener("change", draw); fShare.addEventListener("change", draw); fStem.addEventListener("input", draw);
     const csv = h("button", { class: "btn ghost small" }, "Download all as spreadsheet (CSV)");
     csv.addEventListener("click", () => {
       const cols = ["created_at", "source", "experiment", "kid", "age_range", "role", "org", "worked", "rating", "results", "hard_part", "improve", "files", "photo_type", "ok_to_share", "consent_on_file", "status", "admin_note"];
       const esc = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
-      const lines = [cols.join(",")].concat(all.map(s => [s.created_at, isPub(s) ? "no account" : "account", s.experiment, s.kids && s.kids.nickname, s.kids && s.kids.age_range, s.profiles && s.profiles.role, s.profiles && s.profiles.org_name, s.worked, s.rating, s.results, s.hard_part, s.improve, (s.submission_media || []).length, s.photo_mode, s.share_ok ? "yes" : "no", ownerOk(s) ? "yes" : "no", s.status, s.admin_note].map(esc).join(",")));
+      const lines = [cols.join(",")].concat(all.map(s => [s.created_at, isPub(s) ? "no account" : "account", s.experiment, isPub(s) ? s.stem_name : s.kids && s.kids.nickname, s.kids && s.kids.age_range, s.profiles && s.profiles.role, s.profiles && s.profiles.org_name, s.worked, s.rating, s.results, s.hard_part, s.improve, (s.submission_media || []).length, s.photo_mode, s.share_ok ? "yes" : "no", ownerOk(s) ? "yes" : "no", s.status, s.admin_note].map(esc).join(",")));
       const a = h("a", { href: URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" })), download: "experiment-feedback.csv" });
       document.body.append(a); a.click(); a.remove();
     });
@@ -763,7 +804,7 @@
            b.addEventListener("click", () => { if (!confirm("Delete " + old.length + " old feedback items and their photos and videos for good?")) return;
              busy(b, "Deleting...", async () => { for (const s of old) { if (isPub(s)) await B.deletePublicFeedback(s.id); else await B.deleteSubmissionAsAdmin(s); } pageAdmin(); }); }); return b; })()]
       : "Nothing is older than " + RETENTION_YEARS + " years, so there's nothing to clean up yet.");
-    render(h("h1", {}, "Feedback inbox"), stats, consentPanel, retention, h("div", { class: "toolbar" }, fExp, fStatus, fShare, csv), listBox);
+    render(h("h1", {}, "Feedback inbox"), stats, consentPanel, retention, h("div", { class: "toolbar" }, fExp, fStatus, fShare, fStem, csv), listBox);
     drawConsents(); draw();
   }
 
@@ -780,7 +821,7 @@
       h("h2", {}, "Downloading is anonymous"),
       h("p", {}, "Anyone can download the experiment instructions without an account. We don't ask for anything to download them, and the site doesn't use ads, analytics, or tracking cookies."),
       h("h2", {}, "Written feedback without an account"),
-      h("p", {}, "Anyone, including kids, can send written feedback without an account. We ask for the experiment, how it went, and optionally an age range. The form reminds kids not to type their name, school, email, phone number, or where they live, and the site automatically blanks out anything that looks like an email address or phone number before it's saved. If anything personal still gets through, we delete it. We never publish this feedback as written. We may describe what testers found in general terms."),
+      h("p", {}, "Anyone, including kids, can send written feedback without an account. We ask for the experiment, how it went, optionally an age range, and a STEM name. A STEM name is made only from science words and a number (like Curious Comet 27), so it can't be a real name. It lets us see when feedback comes from the same kid. It's remembered only on the kid's own device, and we never use it to contact anyone. The form reminds kids not to type their name, school, email, phone number, or where they live, and the site automatically blanks out anything that looks like an email address or phone number before it's saved. If anything personal still gets through, we delete it. We never publish this feedback as written. We may describe what testers found in general terms."),
       h("h2", {}, "Only grown-ups have accounts"),
       h("p", {}, "To send photos or videos, a parent, guardian, or teacher makes the account, confirms their email, gives permission, and does all the uploading. Kids never get their own login and never give us their email or full name."),
       h("h2", {}, "What we collect and why"),
