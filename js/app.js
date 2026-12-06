@@ -132,8 +132,7 @@
           h("h1", {}, "Try the experiments from the books. Help us make them better."),
           h("p", { class: "lead" }, "Five kids. Five big questions. Five real experiments you can do at home or in class. Download the free instructions, try one out, and tell us what worked and what flopped. Your photos, videos, and ideas help shape the Big Questions, Bright Futures books."),
           h("div", { class: "hero-actions" },
-            h("a", { class: "btn sun", href: "#/experiments" }, "See the experiments"),
-            h("a", { class: "btn ghost", href: "#/join" }, "Grown-ups, sign up to send feedback")
+            h("a", { class: "btn sun", href: "#/experiments" }, "See the experiments")
           )
         ),
         h("div", { class: "hero-art", "aria-hidden": "true" },
