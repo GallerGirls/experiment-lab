@@ -30,10 +30,21 @@
     const sync = () => { adjSel.value = stem.adj; nounSel.value = stem.noun; numSel.value = String(stem.num); };
     const set = (n) => { stem = n; sync(); saveStemName(stem); onChange(stem); };
     [adjSel, nounSel, numSel].forEach(el => el.addEventListener("change", () => set({ adj: adjSel.value, noun: nounSel.value, num: Number(numSel.value) })));
-    const picker = h("div", { class: "stem-picker", hidden: true }, adjSel, nounSel, numSel);
+    const pickerNote = h("p", { class: "small", style: { margin: "10px 0 0", flexBasis: "100%" } });
+    const pickerWrap = h("div", { hidden: true }, pickerNote, h("div", { class: "stem-picker" }, adjSel, nounSel, numSel));
+    const picker = pickerWrap;
+    let pickMode = "";
+    const openPicker = (m) => {
+      if (!picker.hidden && pickMode === m) { picker.hidden = true; return; }
+      pickMode = m; picker.hidden = false;
+      pickerNote.textContent = m === "have"
+        ? "Choose the same three parts you picked on your other device. As soon as they match, this device remembers your name."
+        : "Choose any first word, science word, and number you like.";
+    };
     const buttons = [
       h("button", { class: "btn small sun", type: "button", onclick: () => set(newStemName()) }, "Shuffle"),
-      h("button", { class: "btn small ghost", type: "button", onclick: () => { picker.hidden = !picker.hidden; } }, "Pick my own")
+      h("button", { class: "btn small ghost", type: "button", onclick: () => openPicker("pick") }, "Pick my own"),
+      h("button", { class: "btn small ghost", type: "button", onclick: () => openPicker("have") }, "I already have a STEM name")
     ];
     if (opts && opts.notMe) buttons.push(h("button", { class: "btn small ghost", type: "button", onclick: () => { set(newStemName()); picker.hidden = true; } }, "Not me, give me my own"));
     sync();
@@ -207,7 +218,7 @@
       h("div", { class: "stem-card" }, hello,
         h("p", { style: { margin: "0 0 10px" } }, "It's your scientist name on this site. We use it instead of your real name, so we know when feedback comes from you. It stays the same every time you visit on this device."),
         stemControls(stem, (n) => { stem = n; hello.textContent = stemText(n); renderNav(); }, { notMe: true })),
-      h("p", { class: "small muted" }, "Using a shared computer, like at school? Tap Not me so you get your own name. Have a name from another device? Tap Pick my own and choose the same words."),
+      h("p", { class: "small muted" }, "Picked a name on another device? Tap I already have a STEM name and choose the same words. Using a shared computer, like at school? Tap Not me so you get your own name."),
       h("div", { class: "hero-actions" }, h("a", { class: "btn", href: "#/feedback" }, "Send feedback"), h("a", { class: "btn ghost", href: "#/experiments" }, "See the experiments")))));
   }
 
@@ -535,7 +546,7 @@
       hello,
       h("p", { style: { margin: "0 0 10px" } }, "That's your STEM name! We use it instead of your real name, so we know when feedback comes from the same scientist. It stays the same every time you visit on this device."),
       stemControls(stem, (n) => { stem = n; hello.textContent = "Hi, " + stemText(n) + "!"; renderNav(); }, { notMe: true }),
-      h("p", { class: "small muted", style: { margin: "10px 0 0" } }, "Using a shared computer? Tap Not me so you get your own name. Have a name from another device? Tap Pick my own and choose the same words."));
+      h("p", { class: "small muted", style: { margin: "10px 0 0" } }, "Picked a name on another device? Tap I already have a STEM name. Using a shared computer? Tap Not me so you get your own."));
     const f = h("form", { class: "form" },
       stemCard,
       h("p", { class: "muted" }, "Flops are just as helpful as wins. Tell us exactly what happened. No account needed."),
