@@ -33,7 +33,7 @@ window.SITE_CONFIG = {
   // Spam protection for the no-login feedback form (Firebase App Check with reCAPTCHA).
   // Paste the reCAPTCHA *site key* here (it's public). A secret key, if you have one, goes only in Firebase.
   // RECAPTCHA_TYPE is "enterprise" for a key made in Google Cloud's reCAPTCHA page, or "v3" for a classic v3 key.
-  RECAPTCHA_SITE_KEY: "",
+  RECAPTCHA_SITE_KEY: "6LeMY0AuAAAAAH-h9j3Kp0viZRtZG5ouxktQFRFM",
   RECAPTCHA_TYPE: "enterprise",
 
   // Upload limits (the security rules enforce the same limits on the server)
