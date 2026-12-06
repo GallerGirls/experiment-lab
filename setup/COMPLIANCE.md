@@ -13,9 +13,10 @@ This guide is for a COPPA Safe Harbor reviewer (for example PRIVO or kidSAFE) or
 
 | Who | Account? | What they provide |
 |---|---|---|
-| Anyone | No | Nothing. Instruction PDFs download without an account. |
+| Anyone | No | Nothing to download instructions. |
+| Anyone, including children | No | Optional written feedback: experiment, how it went, optional age range. No name, email, or contact info is requested. |
 | Parent, guardian, teacher, or club leader | Yes (email + password, email verified) | Their own name, email, role, school or club name (teachers), consent |
-| Children | Never | Nothing directly. A child never types into the site. |
+| Children | Never hold accounts | Only the no-account written feedback above. Children can't upload photos or videos. |
 
 ## Data map
 
@@ -25,6 +26,7 @@ This guide is for a COPPA Safe Harbor reviewer (for example PRIVO or kidSAFE) or
 | Consent record (checkbox, consent version, timestamp) | Adult at sign-up | Proof of permission | Firestore `users` | The adult; admins | Until the account is deleted |
 | Child nickname and age range | Adult | Know which ages each experiment works for | Firestore `users/{uid}/kids` | The adult; admins | Until removed or account deleted |
 | Feedback (ratings and written answers) | Adult | Improve the experiments and books | Firestore `submissions` | The adult; admins | Up to 2 years, then deleted |
+| No-account written feedback (experiment, worked, rating, answers, optional age range) | Anyone, often a child | Improve the experiments and books | Firestore `publicFeedback` | Admins only | Up to 2 years, then deleted |
 | Photos and videos without faces (optional) | Adult uploads | See how the experiments went | Cloud Storage `uploads/{uid}/{feedbackId}/nf-*` (US-WEST1) | The adult; admins; public only if marked OK to share and added to the gallery | Up to 2 years, or sooner if deleted or consent is withdrawn |
 | Star photos and videos with faces (optional, consent on file only) | Adult uploads | Show kids doing the experiments | Cloud Storage `uploads/{uid}/{feedbackId}/star-*` | The adult; admins; public only if marked OK to share and added to the gallery | Up to 2 years, or sooner if deleted or consent is withdrawn |
 | Parent consent record (typed name, places, version, signed, checked, and withdrawn times) | Adult | Proof of permission for photos and videos | Firestore `consents/{uid}` | The adult; admins | Until the account is deleted |
@@ -34,6 +36,7 @@ This guide is for a COPPA Safe Harbor reviewer (for example PRIVO or kidSAFE) or
 
 ## Consent flow
 
+0. **No-account written feedback.** Anyone can send written feedback without an account. The form asks for no names and reminds kids not to type their name, school, email, phone number, or where they live. The site blanks out email addresses and phone numbers before saving, and the database rules refuse text containing an email address or 7 or more digits in a row. Admins delete anything personal that slips through, and this feedback is never published as written. The intent is to collect no personal information from children, so no parental consent is needed for this path. Spam is limited with Firebase App Check (reCAPTCHA v3).
 1. **Notice before sign-up.** The sign-up page summarizes what's collected, how it's used, and how long it's kept, and links to the full privacy notice.
 2. **Adult-only accounts.** The adult checks "I'm the parent, guardian or teacher, and I give permission for my kids to use this site." The consent version and time are saved.
 3. **Email verification.** Adding kids or sending feedback is blocked by the security rules until the adult verifies their email.
@@ -46,7 +49,7 @@ This guide is for a COPPA Safe Harbor reviewer (for example PRIVO or kidSAFE) or
 7. **Upload rules.** No names, school logos, or anything showing where the family lives.
 8. **Withdrawal.** "Take back starring permission" on My account marks the consent withdrawn, removes the account's gallery entries, and deletes every photo and video from the account immediately. Social media posts are taken down within 30 days.
 
-**Open question for the reviewer:** whether the sign-up consent plus email verification is sufficient for written feedback (which holds a child's nickname and age range), and whether the hand-signed form checked by an admin is sufficient for photos and videos, or whether a verification provider is recommended.
+**Open questions for the reviewer:** whether the no-account written feedback path (designed to collect no personal information) is acceptable as built; whether the sign-up consent plus email verification is sufficient for written feedback (which holds a child's nickname and age range), and whether the hand-signed form checked by an admin is sufficient for photos and videos, or whether a verification provider is recommended.
 
 ## Parent rights
 

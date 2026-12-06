@@ -1,6 +1,7 @@
 rules_version = '2';
 
 // Firestore security rules for the Big Questions, Bright Futures Experiment Lab.
+// - Anyone can send written feedback without an account (publicFeedback, see below).
 // Paste this whole file into Firebase console > Firestore Database > Rules, then Publish.
 //
 // In plain words:
@@ -133,6 +134,32 @@ service cloud.firestore {
         && itemId == request.resource.data.submissionId + '_' + request.resource.data.path.split('/')[3];
       allow update: if false;
       allow delete: if isAdmin() || (signedIn() && resource.data.ownerId == request.auth.uid);
+    }
+
+    // Written feedback anyone can send without an account (often kids).
+    // No names are asked for. Text that contains an email address or 7+ digits in a row is refused.
+    // Only admins can read, update, or delete it.
+    match /publicFeedback/{fbId} {
+      function cleanText(v) {
+        return v == null || (v is string && v.size() <= 2000
+          && !v.matches('(?s).*[^\\s@]+@[^\\s@]+[.][^\\s@]+.*')
+          && !v.matches('(?s).*[0-9]{7,}.*'));
+      }
+      allow create: if request.resource.data.keys().hasOnly(['experiment', 'ageRange', 'worked', 'rating', 'results', 'hardPart', 'improve', 'status', 'adminNote', 'createdAt'])
+        && request.resource.data.experiment in ['glider', 'wind-house', 'radish', 'solar-fan', 'water-filter']
+        && (request.resource.data.ageRange == null || request.resource.data.ageRange in ageRanges())
+        && request.resource.data.worked in ['yes', 'sort of', 'no']
+        && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && cleanText(request.resource.data.results)
+        && cleanText(request.resource.data.hardPart)
+        && cleanText(request.resource.data.improve)
+        && request.resource.data.status == 'new'
+        && request.resource.data.adminNote == null
+        && request.resource.data.createdAt == request.time;
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'adminNote'])
+        && request.resource.data.status in ['new', 'reviewed', 'used'];
     }
 
     match /{document=**} {

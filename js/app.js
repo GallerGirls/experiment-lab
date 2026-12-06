@@ -55,6 +55,7 @@
       if (user.profile && user.profile.is_admin) items.push(h("a", { href: "#/admin" }, "Admin"));
       items.push(h("button", { class: "linkish", onclick: async () => { await B.signOut(); go("#/"); } }, "Log out"));
     } else {
+      items.push(h("a", { href: "#/feedback" }, "Send feedback"));
       items.push(h("a", { href: "#/login" }, "Log in"));
       items.push(h("a", { href: "#/join", class: "cta" }, "Join free"));
     }
@@ -94,8 +95,8 @@
       h("h2", {}, "How it works"),
       h("ol", { class: "steps-3" },
         h("li", {}, h("h3", {}, "Download and try it"), h("p", {}, "Pick an experiment and download the printable instructions. No account needed. Test it with what you have at home.")),
-        h("li", {}, h("h3", {}, "A grown-up signs up"), h("p", {}, "To send feedback, a parent, guardian, teacher, or club leader makes a free account and adds kids by first name or nickname only.")),
-        h("li", {}, h("h3", {}, "Tell us how it went"), h("p", {}, "Rate it, tell us what was tricky, and send photos or short videos of your setup and results."))
+        h("li", {}, h("h3", {}, "Tell us how it went"), h("p", {}, "Rate it and tell us what worked and what was tricky. No account needed for written feedback.")),
+        h("li", {}, h("h3", {}, "Grown-ups can add photos"), h("p", {}, "With a free grown-up account, add photos or short videos of the setup and results. Kids can even star in them with a parent's signed consent."))
       ),
       h("h2", {}, "The five experiments"),
       h("div", { class: "grid" }, ...EXPS.map(expCard))
@@ -129,8 +130,7 @@
         h("p", { style: { margin: 0 } }, e.intro),
         h("div", { class: "download-row" },
           dlBtn,
-          user ? h("a", { class: "btn ghost", href: "#/feedback/" + e.id }, "I tried it. Send feedback")
-               : h("a", { class: "btn ghost", href: "#/join" }, "Tried it? Grown-ups, sign up to send feedback")
+          h("a", { class: "btn ghost", href: "#/feedback/" + e.id }, "I tried it! Send feedback")
         )
       ),
       h("div", { class: "two-col", style: { "--c": e.color } },
@@ -471,7 +471,57 @@
     loadKids(); loadSubs(); loadConsent();
   }
 
+  function pagePublicFeedback(preset) {
+    let rating = 0;
+    const err = h("div");
+    const starWrap = h("div", { class: "stars", role: "radiogroup", "aria-label": "Rating out of 5" });
+    function drawStars() {
+      starWrap.replaceChildren(...[1, 2, 3, 4, 5].map(n => h("button", { type: "button", class: n <= rating ? "on" : "", role: "radio", "aria-checked": String(n === rating), "aria-label": n + " star" + (n > 1 ? "s" : ""), onclick: () => { rating = n; drawStars(); } }, "★")));
+    }
+    drawStars();
+    const hintBox = h("ul", { class: "small muted" });
+    const f = h("form", { class: "form" },
+      h("h1", {}, "Send feedback"),
+      h("p", { class: "muted" }, "Flops are just as helpful as wins. Tell us exactly what happened. No account needed."),
+      h("div", { class: "reminder", role: "note" }, "Don't type your name, your school, an email, a phone number, or where you live. Just tell us about the experiment!"),
+      err,
+      h("div", { class: "field" }, h("label", { for: "experiment" }, "Which experiment?"),
+        h("select", { id: "experiment", name: "experiment" }, ...EXPS.map(e => h("option", { value: e.id, selected: e.id === preset }, "Book " + e.book + ": " + e.title + " (" + e.lead + ")")))),
+      h("div", { class: "field" }, h("label", { for: "age" }, "How old is the person who tried it? (optional)"),
+        h("select", { id: "age", name: "age" }, h("option", { value: "" }, "Rather not say"), ...AGE_RANGES.map(a => h("option", { value: a }, a)))),
+      h("div", { class: "field" }, h("span", { class: "label" }, "Did it work?"),
+        h("div", { class: "choice-row" }, ...WORKED.map(([v, t], i) => h("label", {}, h("input", { type: "radio", name: "worked", value: v, checked: i === 0 }), h("span", {}, t))))),
+      h("div", { class: "field" }, h("span", { class: "label" }, "How fun was it?"), starWrap),
+      h("div", { class: "field" }, h("label", { for: "results" }, "What were your results?"), h("p", { class: "hint" }, "Numbers are great. Distances, temperatures, weights, times, scores."), h("textarea", { id: "results", name: "results", maxlength: "2000" })),
+      h("div", { class: "field" }, h("label", { for: "hard" }, "What was tricky or didn't work?"), h("textarea", { id: "hard", name: "hard", maxlength: "2000" })),
+      h("div", { class: "field" }, h("label", { for: "improve" }, "How could we make it better?"), h("textarea", { id: "improve", name: "improve", maxlength: "2000" })),
+      h("div", { class: "callout small" }, h("b", {}, "Ideas for this experiment"), hintBox),
+      h("button", { class: "btn", type: "submit" }, "Send feedback"),
+      h("p", { class: "small muted", style: { marginTop: "14px" } }, "Want to add photos or videos? A grown-up can ", h("a", { href: "#/join" }, "make a free account"), " or ", h("a", { href: "#/login" }, "log in"), ".")
+    );
+    function updateHints() { const e = exp(f.experiment.value); hintBox.replaceChildren(...e.tellUs.map(t => h("li", {}, t))); }
+    f.experiment.addEventListener("change", updateHints); updateHints();
+    f.addEventListener("submit", async (ev) => {
+      ev.preventDefault(); err.replaceChildren();
+      if (!rating) { err.replaceChildren(errorBox("Tap a star rating.")); return; }
+      if (!f.results.value.trim() && !f.hard.value.trim() && !f.improve.value.trim()) { err.replaceChildren(errorBox("Tell us at least a little about how it went.")); return; }
+      const btn = f.querySelector("button[type=submit]");
+      await busy(btn, "Sending...", async () => {
+        try {
+          await B.sendPublicFeedback({ experiment: f.experiment.value, age_range: f.age.value || null, worked: f.worked.value, rating,
+            results: f.results.value.trim() || null, hard_part: f.hard.value.trim() || null, improve: f.improve.value.trim() || null });
+          render(h("div", { class: "narrow form" }, h("h1", {}, "Thank you!"),
+            h("p", {}, "The Galler Girls read every single one. Your feedback helps make the experiments work for kids everywhere."),
+            h("p", { class: "small muted" }, "Grown-ups: want to send photos or videos next time? Make a free account."),
+            h("div", { class: "hero-actions" }, h("a", { class: "btn", href: "#/experiments" }, "Try another experiment"), h("a", { class: "btn ghost", href: "#/join" }, "Grown-up sign up"))));
+        } catch (e) { err.replaceChildren(errorBox("Couldn't send it. " + e.message)); window.scrollTo(0, 0); }
+      });
+    });
+    render(h("div", { class: "narrow" }, f));
+  }
+
   async function pageFeedback(preset) {
+    if (!(await B.currentUser())) return pagePublicFeedback(preset);
     const user = await requireUser(); if (!user) return;
     if (!user.emailVerified) { render(h("div", { class: "narrow" }, verifyBanner(user, () => route()))); return; }
     const kids = await B.listKids();
@@ -594,7 +644,9 @@
   async function pageAdmin() {
     const user = await requireUser(); if (!user) return;
     if (!user.profile.is_admin) { render(h("h1", {}, "Admins only"), h("p", {}, "This page is just for The Galler Girls.")); return; }
-    const [all, consents] = await Promise.all([B.listAllSubmissions(), B.listConsents().catch(() => [])]);
+    const [subsAll, publicAll, consents] = await Promise.all([B.listAllSubmissions(), B.listPublicFeedback().catch(() => []), B.listConsents().catch(() => [])]);
+    const all = subsAll.concat(publicAll).sort((a, b) => b.created_at.localeCompare(a.created_at));
+    const isPub = (s) => s.source === "public";
     const consentBy = {}; consents.forEach(c => { consentBy[c.uid] = c; });
     let inGallery = new Set();
     try { inGallery = new Set((await B.listGallery()).map(g => g.id)); } catch (e) { /* gallery empty or unavailable */ }
@@ -637,7 +689,7 @@
     const listBox = h("div");
     const fExp = h("select", {}, h("option", { value: "" }, "All experiments"), ...EXPS.map(e => h("option", { value: e.id }, e.lead + ": " + e.title)));
     const fStatus = h("select", {}, h("option", { value: "" }, "Any status"), ...["new", "reviewed", "used"].map(s => h("option", { value: s }, s)));
-    const fShare = h("select", {}, h("option", { value: "" }, "All feedback"), h("option", { value: "share" }, "OK to share"), h("option", { value: "star" }, "Starring (faces)"), h("option", { value: "no-faces" }, "Photos without faces"), h("option", { value: "written" }, "Written only"));
+    const fShare = h("select", {}, h("option", { value: "" }, "All feedback"), h("option", { value: "public" }, "No account (anonymous)"), h("option", { value: "share" }, "OK to share"), h("option", { value: "star" }, "Starring (faces)"), h("option", { value: "no-faces" }, "Photos without faces"), h("option", { value: "written" }, "Written only"));
     const stats = h("div", { class: "stats" }, ...EXPS.map(e => {
       const rows = all.filter(s => s.experiment === e.id);
       const avg = rows.length ? (rows.reduce((a, s) => a + s.rating, 0) / rows.length).toFixed(1) : "–";
@@ -664,15 +716,20 @@
     async function draw() {
       const has = (s) => (s.submission_media || []).length > 0;
       const rows = all.filter(s => (!fExp.value || s.experiment === fExp.value) && (!fStatus.value || s.status === fStatus.value)
-        && (!fShare.value || (fShare.value === "share" ? (s.share_ok && (s.photo_mode !== "star" || ownerOk(s)))
+        && (!fShare.value || (fShare.value === "public" ? isPub(s) : fShare.value === "share" ? (s.share_ok && (s.photo_mode !== "star" || ownerOk(s)))
           : fShare.value === "written" ? !has(s) : (has(s) && s.photo_mode === fShare.value))));
       if (!rows.length) { listBox.replaceChildren(h("p", { class: "muted" }, "No feedback matches.")); return; }
       const items = [];
       for (const s of rows) {
         const note = h("textarea", { placeholder: "Private note (only admins see this)", style: { minHeight: "60px", marginTop: "8px" } }); note.value = s.admin_note || "";
         const btns = h("div", { class: "toolbar", style: { marginTop: "8px", marginBottom: 0 } }, ...["new", "reviewed", "used"].map(st =>
-          h("button", { class: "btn small" + (s.status === st ? "" : " ghost"), onclick: async () => { await B.setStatus(s.id, st, note.value.trim() || null); s.status = st; s.admin_note = note.value.trim() || null; draw(); } }, "Mark " + st)));
-        const who = s.profiles ? (s.profiles.role === "teacher" ? "Teacher" + (s.profiles.org_name ? " · " + s.profiles.org_name : "") : "Parent") + " · " + s.profiles.full_name : "";
+          h("button", { class: "btn small" + (s.status === st ? "" : " ghost"), onclick: async () => { await B.setStatus(s.id, st, note.value.trim() || null, isPub(s)); s.status = st; s.admin_note = note.value.trim() || null; draw(); } }, "Mark " + st)));
+        if (isPub(s)) {
+          const del = h("button", { class: "btn danger small", type: "button" }, "Delete");
+          del.addEventListener("click", () => { if (!confirm("Delete this feedback for good?")) return; busy(del, "Deleting...", async () => { await B.deletePublicFeedback(s.id); all.splice(all.indexOf(s), 1); draw(); }); });
+          btns.append(del);
+        }
+        const who = isPub(s) ? "No account (anonymous)" : s.profiles ? (s.profiles.role === "teacher" ? "Teacher" + (s.profiles.org_name ? " · " + s.profiles.org_name : "") : "Parent") + " · " + s.profiles.full_name : "";
         items.push(h("div", { class: "sub-item" }, ...subSummary(s),
           h("p", { class: "small muted", style: { margin: "6px 0 0" } }, (s.kids && s.kids.age_range ? "Age " + s.kids.age_range + " · " : "") + who + (ownerOk(s) ? " · consent on file" : "")),
           await mediaThumbs(s.submission_media, async (m, kind) => {
@@ -680,7 +737,7 @@
               await B.removeMedia(m.path, s.id); inGallery.delete(B.galleryId(s.id, m.path));
               const stamp = "Removed 1 " + kind + " (privacy).";
               const newNote = (note.value.trim() ? note.value.trim() + " " : "") + stamp;
-              await B.setStatus(s.id, s.status, newNote);
+              await B.setStatus(s.id, s.status, newNote, isPub(s));
               s.admin_note = newNote;
               draw();
             } catch (e) { alert("Couldn't remove it. " + e.message); }
@@ -691,9 +748,9 @@
     fExp.addEventListener("change", draw); fStatus.addEventListener("change", draw); fShare.addEventListener("change", draw);
     const csv = h("button", { class: "btn ghost small" }, "Download all as spreadsheet (CSV)");
     csv.addEventListener("click", () => {
-      const cols = ["created_at", "experiment", "kid", "age_range", "role", "org", "worked", "rating", "results", "hard_part", "improve", "files", "photo_type", "ok_to_share", "consent_on_file", "status", "admin_note"];
+      const cols = ["created_at", "source", "experiment", "kid", "age_range", "role", "org", "worked", "rating", "results", "hard_part", "improve", "files", "photo_type", "ok_to_share", "consent_on_file", "status", "admin_note"];
       const esc = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
-      const lines = [cols.join(",")].concat(all.map(s => [s.created_at, s.experiment, s.kids && s.kids.nickname, s.kids && s.kids.age_range, s.profiles && s.profiles.role, s.profiles && s.profiles.org_name, s.worked, s.rating, s.results, s.hard_part, s.improve, (s.submission_media || []).length, s.photo_mode, s.share_ok ? "yes" : "no", ownerOk(s) ? "yes" : "no", s.status, s.admin_note].map(esc).join(",")));
+      const lines = [cols.join(",")].concat(all.map(s => [s.created_at, isPub(s) ? "no account" : "account", s.experiment, s.kids && s.kids.nickname, s.kids && s.kids.age_range, s.profiles && s.profiles.role, s.profiles && s.profiles.org_name, s.worked, s.rating, s.results, s.hard_part, s.improve, (s.submission_media || []).length, s.photo_mode, s.share_ok ? "yes" : "no", ownerOk(s) ? "yes" : "no", s.status, s.admin_note].map(esc).join(",")));
       const a = h("a", { href: URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" })), download: "experiment-feedback.csv" });
       document.body.append(a); a.click(); a.remove();
     });
@@ -704,7 +761,7 @@
          "The privacy page promises to delete feedback after " + RETENTION_YEARS + " years. ",
          (() => { const b = h("button", { class: "btn danger small", type: "button" }, "Delete them now");
            b.addEventListener("click", () => { if (!confirm("Delete " + old.length + " old feedback items and their photos and videos for good?")) return;
-             busy(b, "Deleting...", async () => { for (const s of old) await B.deleteSubmissionAsAdmin(s); pageAdmin(); }); }); return b; })()]
+             busy(b, "Deleting...", async () => { for (const s of old) { if (isPub(s)) await B.deletePublicFeedback(s.id); else await B.deleteSubmissionAsAdmin(s); } pageAdmin(); }); }); return b; })()]
       : "Nothing is older than " + RETENTION_YEARS + " years, so there's nothing to clean up yet.");
     render(h("h1", {}, "Feedback inbox"), stats, consentPanel, retention, h("div", { class: "toolbar" }, fExp, fStatus, fShare, csv), listBox);
     drawConsents(); draw();
@@ -722,8 +779,10 @@
       h("ul", {}, h("li", {}, CFG.OPERATOR_NAME || "The Galler Girls"), ...contactLines),
       h("h2", {}, "Downloading is anonymous"),
       h("p", {}, "Anyone can download the experiment instructions without an account. We don't ask for anything to download them, and the site doesn't use ads, analytics, or tracking cookies."),
+      h("h2", {}, "Written feedback without an account"),
+      h("p", {}, "Anyone, including kids, can send written feedback without an account. We ask for the experiment, how it went, and optionally an age range. The form reminds kids not to type their name, school, email, phone number, or where they live, and the site automatically blanks out anything that looks like an email address or phone number before it's saved. If anything personal still gets through, we delete it. We never publish this feedback as written. We may describe what testers found in general terms."),
       h("h2", {}, "Only grown-ups have accounts"),
-      h("p", {}, "To send feedback, a parent, guardian, or teacher makes the account, confirms their email, gives permission, and does all the uploading. Kids never get their own login and never give us their email or full name."),
+      h("p", {}, "To send photos or videos, a parent, guardian, or teacher makes the account, confirms their email, gives permission, and does all the uploading. Kids never get their own login and never give us their email or full name."),
       h("h2", {}, "What we collect and why"),
       h("ul", {},
         h("li", {}, h("b", {}, "From the grown-up. "), "Your name, email, and password, so you can log in and we can reach you if something goes wrong. Whether you're a parent or a teacher, plus your school or club name if you're a teacher, so we know what setting the feedback came from. The date you gave permission."),
@@ -735,7 +794,7 @@
       h("p", {}, "We use your feedback only to improve the experiments and the books. We may describe what testers found in general terms, without names. We never sell your information, we don't show ads, and we don't use it to market to you or your kids."),
       h("h2", {}, "Your choices when you send feedback"),
       h("ul", {},
-        h("li", {}, h("b", {}, "Written feedback only. "), "Any grown-up with a verified account."),
+        h("li", {}, h("b", {}, "Written feedback only. "), "Anyone, with or without an account."),
         h("li", {}, h("b", {}, "Add photos or videos without faces. "), "Any grown-up with a verified account. You choose whether they're OK to share. If one shows a face by mistake, we delete it and never share it."),
         h("li", {}, h("b", {}, "Let your kid star, faces and all. "), "The parent (or each child's parent, for teachers) prints, signs, and sends our parent consent form first. We check every form before starring is turned on for that account.")),
       h("h2", {}, "Sharing photos and videos"),

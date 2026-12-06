@@ -61,12 +61,22 @@
     const ext = (f.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "bin";
     return Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
   }
+  // Blank out anything that looks like an email address or phone number before saving.
+  function scrub(t) {
+    if (!t) return t;
+    return t.replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "[removed]")
+            .replace(/(\+?\d[\d\s().-]{6,}\d)/g, (m) => (m.replace(/\D/g, "").length >= 7 ? "[removed]" : m));
+  }
   const iso = (ts) => ts && ts.toDate ? ts.toDate().toISOString() : (ts || new Date().toISOString());
 
   // ---------------- Firebase ----------------
   function firebaseBackend() {
     const F = window.FB;
     const app = F.initializeApp(cfg.FIREBASE);
+    if (cfg.RECAPTCHA_SITE_KEY) {
+      try { F.initializeAppCheck(app, { provider: new F.ReCaptchaV3Provider(cfg.RECAPTCHA_SITE_KEY), isTokenAutoRefreshEnabled: true }); }
+      catch (e) { console.warn("App Check not started", e); }
+    }
     const auth = F.getAuth(app), db = F.getFirestore(app), storage = F.getStorage(app);
     let cache = null;
 
@@ -111,6 +121,12 @@
       }
       await F.deleteDoc(F.doc(db, "submissions", s.id));
     }
+    const shapePublic = (id, d) => ({
+      id, source: "public", experiment: d.experiment, worked: d.worked, rating: d.rating,
+      results: d.results, hard_part: d.hardPart, improve: d.improve, status: d.status, admin_note: d.adminNote,
+      created_at: iso(d.createdAt), owner_id: null, kids: { nickname: null, age_range: d.ageRange }, profiles: null,
+      submission_media: [], photo_mode: "none", share_ok: false
+    });
     const delFile = (path) => F.deleteObject(F.ref(storage, path)).catch(e => { if (e.code !== "storage/object-not-found") throw e; });
     const shapeConsent = (uid, d) => d ? {
       uid, signer: d.signerName, signed_at: iso(d.signedAt), places: d.places || [], form_paths: d.formPaths || [],
@@ -287,7 +303,19 @@
         const snap = await F.getDocs(F.collection(db, "submissions"));
         return snap.docs.map(d => shape(d.id, d.data())).sort((a, b) => b.created_at.localeCompare(a.created_at));
       }),
-      setStatus: wrap(async (id, status, note) => { await F.updateDoc(F.doc(db, "submissions", id), { status, adminNote: note || null }); })
+      setStatus: wrap(async (id, status, note, isPublic) => { await F.updateDoc(F.doc(db, isPublic ? "publicFeedback" : "submissions", id), { status, adminNote: note || null }); }),
+      sendPublicFeedback: wrap(async (f) => {
+        await F.addDoc(F.collection(db, "publicFeedback"), {
+          experiment: f.experiment, ageRange: f.age_range || null, worked: f.worked, rating: f.rating,
+          results: scrub(f.results), hardPart: scrub(f.hard_part), improve: scrub(f.improve),
+          status: "new", adminNote: null, createdAt: F.serverTimestamp()
+        });
+      }),
+      listPublicFeedback: wrap(async () => {
+        const snap = await F.getDocs(F.collection(db, "publicFeedback"));
+        return snap.docs.map(d => shapePublic(d.id, d.data()));
+      }),
+      deletePublicFeedback: wrap(async (id) => { await F.deleteDoc(F.doc(db, "publicFeedback", id)); })
     };
   }
 
@@ -301,7 +329,7 @@
       if (mem) return mem;
       try { mem = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { mem = null; }
       mem = mem || { users: [], session: null, kids: [], subs: [], media: [], consents: {}, gallery: [] };
-      mem.consents = mem.consents || {}; mem.gallery = mem.gallery || [];
+      mem.consents = mem.consents || {}; mem.gallery = mem.gallery || []; mem.publicFb = mem.publicFb || [];
       return mem;
     }
     function save() { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) { /* preview only */ } }
@@ -406,7 +434,17 @@
       async addToGallery(s, m) { const d = load(); d.gallery = d.gallery || []; d.gallery.unshift({ id: galleryId(s.id, m.path), submissionId: s.id, ownerId: s.owner_id, path: m.path, mime: m.mime, experiment: s.experiment, kidAge: s.kids && s.kids.age_range, added_at: new Date().toISOString() }); save(); },
       async removeFromGallery(s, m) { const d = load(); d.gallery = (d.gallery || []).filter(g => g.id !== galleryId(s.id, m.path)); save(); },
       async listAllSubmissions() { return load().subs.map(expand); },
-      async setStatus(sid, status, note) { const d = load(); const s = d.subs.find(x => x.id === sid); if (s) { s.status = status; s.admin_note = note; save(); } }
+      async setStatus(sid, status, note, isPublic) { const d = load(); const s = (isPublic ? d.publicFb : d.subs).find(x => x.id === sid); if (s) { s.status = status; s.admin_note = note; save(); } },
+      async sendPublicFeedback(f) {
+        const d = load(); await wait(200);
+        d.publicFb.unshift({ id: id(), source: "public", experiment: f.experiment, worked: f.worked, rating: f.rating,
+          results: scrub(f.results), hard_part: scrub(f.hard_part), improve: scrub(f.improve), status: "new", admin_note: null,
+          created_at: new Date().toISOString(), owner_id: null, kids: { nickname: null, age_range: f.age_range || null }, profiles: null,
+          submission_media: [], photo_mode: "none", share_ok: false });
+        save();
+      },
+      async listPublicFeedback() { return load().publicFb.slice(); },
+      async deletePublicFeedback(pid) { const d = load(); d.publicFb = d.publicFb.filter(x => x.id !== pid); save(); }
     };
     return api;
   }
@@ -415,4 +453,5 @@
   window.Backend = ready ? firebaseBackend() : demoBackend();
   window.Backend.limits = { MAX_FILES, MAX_VIDEO, MAX_SECONDS };
   window.Backend.galleryId = galleryId;
+  window.Backend.scrub = scrub;
 })();

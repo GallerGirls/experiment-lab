@@ -30,6 +30,10 @@ window.SITE_CONFIG = {
   // How long feedback, photos, and videos are kept before they're deleted.
   RETENTION_YEARS: 2,
 
+  // Spam protection for the no-login feedback form (Firebase App Check with reCAPTCHA v3).
+  // Paste the reCAPTCHA v3 *site key* here after setting it up. The secret key goes only in Firebase.
+  RECAPTCHA_SITE_KEY: "",
+
   // Upload limits (the security rules enforce the same limits on the server)
   MAX_FILES: 4,
   MAX_VIDEO_MB: 50,
