@@ -89,7 +89,9 @@
       if (user.profile && user.profile.is_admin) items.push(h("a", { href: "#/admin" }, "Admin"));
       items.push(h("button", { class: "linkish", onclick: async () => { await B.signOut(); go("#/"); } }, "Log out"));
     } else {
-      items.unshift(h("a", { href: "#/stem-name", class: "stem-badge", title: "Your STEM name. Tap to change it." }, "Hi, " + stemText(getStemName()) + "!"));
+      items.unshift(h("a", { href: "#/stem-name", class: "stem-badge", title: "Your STEM name. Tap to change it." }, "Hi, " + stemText(getStemName()) + "!"),
+        h("button", { class: "linkish not-you", type: "button", title: "Using someone else's device? Get your own STEM name.",
+          onclick: () => { saveStemName(newStemName()); renderNav(); if (location.hash === "#/stem-name") route(); else go("#/stem-name"); } }, "Not you?"));
       items.push(h("a", { href: "#/feedback" }, "Send feedback"));
       items.push(h("a", { href: "#/login" }, "Log in"));
       items.push(h("a", { href: "#/join", class: "cta" }, "Join free"));
