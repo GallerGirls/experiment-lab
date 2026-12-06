@@ -8,6 +8,8 @@ rules_version = '2';
 // - Only verified emails can add kids or send feedback.
 // - Admins can read all feedback and change only its status and notes.
 // - Admins are listed in the "admins" collection, which can only be edited in the Firebase console.
+// - A photo release is optional. Parents can take it back once, which removes that feedback's photos from the gallery.
+// - The public gallery only holds photos from feedback with a signed release that hasn't been taken back.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -17,6 +19,14 @@ service cloud.firestore {
     function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
     function shortText(v, max) { return v == null || (v is string && v.size() <= max); }
     function ageRanges() { return ['Under 8', '8 to 9', '10 to 11', '12 to 13', '14 and up']; }
+    function validRelease(r) {
+      return r == null || (r is map
+        && r.keys().hasOnly(['signerName', 'places', 'version', 'signedAt'])
+        && r.signerName is string && r.signerName.size() >= 3 && r.signerName.size() <= 100
+        && r.places is list && r.places.size() <= 5
+        && r.version is string
+        && r.signedAt == request.time);
+    }
 
     match /admins/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
@@ -53,7 +63,8 @@ service cloud.firestore {
       allow read: if signedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
       allow create: if verified()
         && request.resource.data.keys().hasOnly(['ownerId', 'ownerName', 'ownerRole', 'ownerOrg', 'kidNickname', 'kidAge',
-             'experiment', 'worked', 'rating', 'results', 'hardPart', 'improve', 'media', 'status', 'adminNote', 'createdAt'])
+             'experiment', 'worked', 'rating', 'results', 'hardPart', 'improve', 'media', 'status', 'adminNote', 'createdAt',
+             'release', 'releaseWithdrawnAt'])
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.experiment in ['glider', 'wind-house', 'radish', 'solar-fan', 'water-filter']
         && request.resource.data.worked in ['yes', 'sort of', 'no']
@@ -64,11 +75,32 @@ service cloud.firestore {
         && request.resource.data.media is list && request.resource.data.media.size() <= 4
         && request.resource.data.status == 'new'
         && request.resource.data.adminNote == null
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        && validRelease(request.resource.data.get('release', null))
+        && request.resource.data.get('releaseWithdrawnAt', null) == null;
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'adminNote'])
         && request.resource.data.status in ['new', 'reviewed', 'used'];
+      allow update: if signedIn() && resource.data.ownerId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['releaseWithdrawnAt'])
+        && resource.data.get('release', null) != null
+        && resource.data.get('releaseWithdrawnAt', null) == null
+        && request.resource.data.releaseWithdrawnAt == request.time;
       allow delete: if signedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /gallery/{itemId} {
+      allow read: if true;
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['submissionId', 'ownerId', 'path', 'mime', 'experiment', 'kidAge', 'addedAt'])
+        && request.resource.data.addedAt == request.time
+        && get(/databases/$(database)/documents/submissions/$(request.resource.data.submissionId)).data.get('release', null) != null
+        && get(/databases/$(database)/documents/submissions/$(request.resource.data.submissionId)).data.get('releaseWithdrawnAt', null) == null
+        && get(/databases/$(database)/documents/submissions/$(request.resource.data.submissionId)).data.ownerId == request.resource.data.ownerId
+        && request.resource.data.path.matches('uploads/' + request.resource.data.ownerId + '/' + request.resource.data.submissionId + '/[^/]+')
+        && itemId == request.resource.data.submissionId + '_' + request.resource.data.path.split('/')[3];
+      allow update: if false;
+      allow delete: if isAdmin() || (signedIn() && resource.data.ownerId == request.auth.uid);
     }
 
     match /{document=**} {

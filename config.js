@@ -19,7 +19,7 @@ window.SITE_CONFIG = {
   },
   CONTACT_EMAIL: "support@gallergirls.com",
   SITE_NAME: "Big Questions, Bright Futures Experiment Lab",
-  CONSENT_VERSION: "v2-2026-12",
+  CONSENT_VERSION: "v3-2026-12",
 
   // Upload limits (the security rules enforce the same limits on the server)
   MAX_FILES: 4,

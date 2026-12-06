@@ -8,6 +8,7 @@ rules_version = '2';
 // - Each grown-up can only upload into their own folder, and only after verifying their email.
 // - Photos must be under 10 MB (the site shrinks them first) and videos under 50 MB.
 // - Only the family who uploaded a file, or an admin, can view or delete it.
+// - Anyone can view a file that an admin added to the public gallery (only possible with a signed photo release).
 // - Nothing else in storage can be read or written from the website.
 
 service firebase.storage {
@@ -19,7 +20,8 @@ service firebase.storage {
     }
 
     match /uploads/{uid}/{subId}/{fileName} {
-      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow read: if (request.auth != null && (request.auth.uid == uid || isAdmin()))
+        || firestore.exists(/databases/(default)/documents/gallery/$(subId + '_' + fileName));
       allow create: if request.auth != null
         && request.auth.uid == uid
         && request.auth.token.email_verified == true

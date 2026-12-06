@@ -142,6 +142,10 @@ textarea { min-height: 96px; resize: vertical; }
 .thumbs img, .thumbs video { width: 150px; height: 110px; object-fit: cover; border-radius: 10px; background: #EEE; border: 1px solid var(--line); }
 .file-list { font-size: .9rem; margin: 8px 0 0; padding-left: 1.2em; }
 
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.gallery figure { margin: 0; background: var(--card); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); border-top: 6px solid var(--c); }
+.gallery img, .gallery video { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; background: #EEE; }
+.gallery figcaption { padding: 10px 14px; font-size: .9rem; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
 .stat { background: var(--card); border-radius: 14px; padding: 14px; border-top: 6px solid var(--c, var(--ink)); box-shadow: var(--shadow); }
 .stat b { display: block; font: 600 1.7rem "Fredoka", sans-serif; }

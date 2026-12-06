@@ -7,6 +7,9 @@
   const MAX_SECONDS = cfg.MAX_VIDEO_SECONDS || 30;
   const PHOTO_PX = cfg.PHOTO_MAX_PX || 1600;
   const MAX_PHOTO = 10 * 1024 * 1024;
+  const RELEASE_VERSION = "release-v1-2026-12";
+  const fileOf = (path) => path.split("/").pop();
+  const galleryId = (subId, path) => subId + "_" + fileOf(path);
 
   // ---------- shared file prep: shrink photos, check videos ----------
   function videoDuration(file) {
@@ -72,6 +75,8 @@
         results: d.results, hard_part: d.hardPart, improve: d.improve,
         status: d.status, admin_note: d.adminNote, created_at: iso(d.createdAt), owner_id: d.ownerId,
         kids: { nickname: d.kidNickname, age_range: d.kidAge },
+        release: d.release ? { signer: d.release.signerName, signed_at: iso(d.release.signedAt), places: d.release.places } : null,
+        release_withdrawn_at: d.releaseWithdrawnAt ? iso(d.releaseWithdrawnAt) : null,
         profiles: { full_name: d.ownerName, role: d.ownerRole, org_name: d.ownerOrg },
         submission_media: (d.media || []).map(m => ({ path: m.path, mime: m.mime, size_bytes: m.size }))
       };
@@ -94,7 +99,13 @@
       const snap = await F.getDocs(F.query(F.collection(db, "submissions"), F.where("ownerId", "==", uid)));
       return snap.docs.map(d => shape(d.id, d.data())).sort((a, b) => b.created_at.localeCompare(a.created_at));
     }
+    async function galleryDocsFor(subId, ownerId) {
+      const cons = [F.where("submissionId", "==", subId)];
+      if (ownerId) cons.push(F.where("ownerId", "==", ownerId));
+      return (await F.getDocs(F.query(F.collection(db, "gallery"), ...cons))).docs;
+    }
     async function removeSub(s) {
+      for (const g of await galleryDocsFor(s.id, auth.currentUser.uid === s.owner_id ? s.owner_id : null)) await F.deleteDoc(g.ref);
       for (const m of s.submission_media || []) {
         await F.deleteObject(F.ref(storage, m.path)).catch(e => { if (e.code !== "storage/object-not-found") throw e; });
       }
@@ -172,7 +183,9 @@
           kidNickname: kid.nickname || null, kidAge: kid.ageRange || null,
           experiment: fields.experiment, worked: fields.worked, rating: fields.rating,
           results: fields.results, hardPart: fields.hard_part, improve: fields.improve,
-          media, status: "new", adminNote: null, createdAt: F.serverTimestamp()
+          media, status: "new", adminNote: null, createdAt: F.serverTimestamp(),
+          release: fields.release ? { signerName: fields.release.signer, places: fields.release.places, version: RELEASE_VERSION, signedAt: F.serverTimestamp() } : null,
+          releaseWithdrawnAt: null
         });
         return { id: subRef.id };
       }),
@@ -190,9 +203,32 @@
       }),
       sheetUrl: async (expId) => "sheets/" + expId + ".pdf",
       mediaUrl: async (path) => F.getDownloadURL(F.ref(storage, path)),
-      removeMedia: wrap(async (path) => {
+      removeMedia: wrap(async (path, subId) => {
+        if (subId) await F.deleteDoc(F.doc(db, "gallery", galleryId(subId, path))).catch(() => {});
         await F.deleteObject(F.ref(storage, path)).catch(e => { if (e.code !== "storage/object-not-found") throw e; });
       }),
+      withdrawRelease: wrap(async (s) => {
+        const uid = auth.currentUser.uid;
+        await F.updateDoc(F.doc(db, "submissions", s.id), { releaseWithdrawnAt: F.serverTimestamp() });
+        for (const g of await galleryDocsFor(s.id, uid)) await F.deleteDoc(g.ref);
+        for (const m of s.submission_media || []) {
+          await F.deleteObject(F.ref(storage, m.path)).catch(e => { if (e.code !== "storage/object-not-found") throw e; });
+        }
+      }),
+      listGallery: wrap(async () => {
+        const snap = await F.getDocs(F.collection(db, "gallery"));
+        const items = snap.docs.map(d => ({ id: d.id, ...d.data(), added_at: iso(d.data().addedAt) }));
+        items.sort((a, b) => b.added_at.localeCompare(a.added_at));
+        for (const it of items) it.url = await F.getDownloadURL(F.ref(storage, it.path)).catch(() => null);
+        return items.filter(it => it.url);
+      }),
+      addToGallery: wrap(async (s, m) => {
+        await F.setDoc(F.doc(db, "gallery", galleryId(s.id, m.path)), {
+          submissionId: s.id, ownerId: s.owner_id, path: m.path, mime: m.mime,
+          experiment: s.experiment, kidAge: (s.kids && s.kids.age_range) || null, addedAt: F.serverTimestamp()
+        });
+      }),
+      removeFromGallery: wrap(async (s, m) => { await F.deleteDoc(F.doc(db, "gallery", galleryId(s.id, m.path))); }),
       listAllSubmissions: wrap(async () => {
         const snap = await F.getDocs(F.collection(db, "submissions"));
         return snap.docs.map(d => shape(d.id, d.data())).sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -259,7 +295,8 @@
         const ready = await prepareFiles(files, onProgress);
         const d = load();
         const kid = d.kids.find(k => k.id === fields.kid_id);
-        const sub = Object.assign({ id: id(), owner_id: d.session, status: "new", admin_note: null, created_at: new Date().toISOString(), kidNick: kid && kid.nickname }, fields);
+        const sub = Object.assign({ id: id(), owner_id: d.session, status: "new", admin_note: null, created_at: new Date().toISOString(), kidNick: kid && kid.nickname }, fields,
+          { release: fields.release ? { signer: fields.release.signer, places: fields.release.places, signed_at: new Date().toISOString() } : null, release_withdrawn_at: null });
         d.subs.unshift(sub);
         let i = 0;
         for (const f of ready) {
@@ -271,7 +308,7 @@
         save(); return sub;
       },
       async listMySubmissions() { const d = load(); return d.subs.filter(s => s.owner_id === d.session).map(expand); },
-      async deleteSubmission(sub) { const d = load(); d.subs = d.subs.filter(s => s.id !== sub.id); d.media = d.media.filter(m => m.submission_id !== sub.id); save(); },
+      async deleteSubmission(sub) { const d = load(); d.gallery = (d.gallery || []).filter(g => g.submissionId !== sub.id); d.subs = d.subs.filter(s => s.id !== sub.id); d.media = d.media.filter(m => m.submission_id !== sub.id); save(); },
       async deleteAccount(password) {
         const d = load(); const u = d.users.find(x => x.id === d.session);
         if (!u || u.password !== password) throw new Error("Wrong password.");
@@ -284,7 +321,16 @@
       },
       async sheetUrl(expId) { return "sheets/" + expId + ".pdf"; },
       async mediaUrl(path) { return blobs[path] || null; },
-      async removeMedia(path) { delete blobs[path]; },
+      async removeMedia(path, subId) { delete blobs[path]; const d = load(); d.gallery = (d.gallery || []).filter(g => g.path !== path); save(); },
+      async withdrawRelease(s) {
+        const d = load(); const sub = d.subs.find(x => x.id === s.id); if (sub) sub.release_withdrawn_at = new Date().toISOString();
+        d.gallery = (d.gallery || []).filter(g => g.submissionId !== s.id);
+        for (const m of s.submission_media || []) delete blobs[m.path];
+        save();
+      },
+      async listGallery() { const d = load(); return (d.gallery || []).map(g => Object.assign({}, g, { url: blobs[g.path] || null })).filter(g => g.url); },
+      async addToGallery(s, m) { const d = load(); d.gallery = d.gallery || []; d.gallery.unshift({ id: galleryId(s.id, m.path), submissionId: s.id, ownerId: s.owner_id, path: m.path, mime: m.mime, experiment: s.experiment, kidAge: s.kids && s.kids.age_range, added_at: new Date().toISOString() }); save(); },
+      async removeFromGallery(s, m) { const d = load(); d.gallery = (d.gallery || []).filter(g => g.id !== galleryId(s.id, m.path)); save(); },
       async listAllSubmissions() { return load().subs.map(expand); },
       async setStatus(sid, status, note) { const d = load(); const s = d.subs.find(x => x.id === sid); if (s) { s.status = status; s.admin_note = note; save(); } }
     };
@@ -294,4 +340,5 @@
   const ready = cfg.FIREBASE && cfg.FIREBASE.apiKey && window.FB;
   window.Backend = ready ? firebaseBackend() : demoBackend();
   window.Backend.limits = { MAX_FILES, MAX_VIDEO, MAX_SECONDS };
+  window.Backend.galleryId = galleryId;
 })();
