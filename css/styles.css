@@ -124,6 +124,8 @@ textarea { min-height: 96px; resize: vertical; }
 .choice-row input:checked + span { color: #fff; }
 .choice-row label:has(input:checked) { background: var(--ink); border-color: var(--ink); color: #fff; }
 .choice-row label:has(input:focus-visible) { outline: 3px solid var(--sun); }
+.stem-badge { background: linear-gradient(135deg, #FFF6D6, #FFE9DC) !important; border: 2px solid #E8C55A; }
+.stem-badge:hover { border-color: var(--ink); }
 .stem-card { background: linear-gradient(135deg, #FFF6D6, #FFE9DC); border: 2px solid #E8C55A; border-radius: var(--radius); padding: 18px 20px; margin-bottom: 18px; }
 .stem-hello { font-size: clamp(1.6rem, 4vw, 2.2rem); margin: 0 0 6px; }
 .stem-picker { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }

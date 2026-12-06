@@ -18,6 +18,27 @@
     return null;
   }
   function saveStemName(n) { try { localStorage.setItem(STEM_KEY, JSON.stringify(n)); } catch (e) { /* not available */ } }
+  // Every visitor on this device keeps the same STEM name until they change it.
+  function getStemName() { const n = loadStemName(); if (n) return n; const fresh = newStemName(); saveStemName(fresh); return fresh; }
+
+  // Shuffle / Pick my own / Not me controls. onChange gets the new name.
+  function stemControls(start, onChange, opts) {
+    let stem = start;
+    const adjSel = h("select", { "aria-label": "First word" }, ...STEM_ADJ.map(w => h("option", { value: w }, w)));
+    const nounSel = h("select", { "aria-label": "Second word" }, ...STEM_NOUN.map(w => h("option", { value: w }, w)));
+    const numSel = h("select", { "aria-label": "Number" }, ...Array.from({ length: 99 }, (_, i) => h("option", { value: String(i + 1) }, String(i + 1))));
+    const sync = () => { adjSel.value = stem.adj; nounSel.value = stem.noun; numSel.value = String(stem.num); };
+    const set = (n) => { stem = n; sync(); saveStemName(stem); onChange(stem); };
+    [adjSel, nounSel, numSel].forEach(el => el.addEventListener("change", () => set({ adj: adjSel.value, noun: nounSel.value, num: Number(numSel.value) })));
+    const picker = h("div", { class: "stem-picker", hidden: true }, adjSel, nounSel, numSel);
+    const buttons = [
+      h("button", { class: "btn small sun", type: "button", onclick: () => set(newStemName()) }, "Shuffle"),
+      h("button", { class: "btn small ghost", type: "button", onclick: () => { picker.hidden = !picker.hidden; } }, "Pick my own")
+    ];
+    if (opts && opts.notMe) buttons.push(h("button", { class: "btn small ghost", type: "button", onclick: () => { set(newStemName()); picker.hidden = true; } }, "Not me, give me my own"));
+    sync();
+    return h("div", {}, h("div", { class: "toolbar", style: { margin: 0 } }, ...buttons), picker);
+  }
   const WORKED = [["yes", "Yes!"], ["sort of", "Sort of"], ["no", "Not yet"]];
   const RELEASE_PLACES = ["the Experiment Lab website", "Galler Girls social media", "talks and school visits"];
   const CONSENT_POINTS = [
@@ -68,6 +89,7 @@
       if (user.profile && user.profile.is_admin) items.push(h("a", { href: "#/admin" }, "Admin"));
       items.push(h("button", { class: "linkish", onclick: async () => { await B.signOut(); go("#/"); } }, "Log out"));
     } else {
+      items.unshift(h("a", { href: "#/stem-name", class: "stem-badge", title: "Your STEM name. Tap to change it." }, "Hi, " + stemText(getStemName()) + "!"));
       items.push(h("a", { href: "#/feedback" }, "Send feedback"));
       items.push(h("a", { href: "#/login" }, "Log in"));
       items.push(h("a", { href: "#/join", class: "cta" }, "Join free"));
@@ -173,6 +195,18 @@
       return h("figure", { style: { "--c": e ? e.color : "#1F2A44" } }, media,
         h("figcaption", {}, h("b", {}, e ? e.title : ""), it.kidAge ? " · Age " + it.kidAge : ""));
     }));
+  }
+
+  function pageStemName() {
+    let stem = getStemName();
+    const hello = h("h1", { class: "stem-hello" }, stemText(stem));
+    render(h("div", { class: "narrow" }, h("div", { class: "form" },
+      h("p", { class: "muted", style: { margin: "0 0 4px" } }, "Your STEM name is"),
+      h("div", { class: "stem-card" }, hello,
+        h("p", { style: { margin: "0 0 10px" } }, "It's your scientist name on this site. We use it instead of your real name, so we know when feedback comes from you. It stays the same every time you visit on this device."),
+        stemControls(stem, (n) => { stem = n; hello.textContent = stemText(n); renderNav(); }, { notMe: true })),
+      h("p", { class: "small muted" }, "Using a shared computer, like at school? Tap Not me so you get your own name. Have a name from another device? Tap Pick my own and choose the same words."),
+      h("div", { class: "hero-actions" }, h("a", { class: "btn", href: "#/feedback" }, "Send feedback"), h("a", { class: "btn ghost", href: "#/experiments" }, "See the experiments")))));
   }
 
   async function pageGallery() {
@@ -493,29 +527,13 @@
     }
     drawStars();
     const hintBox = h("ul", { class: "small muted" });
-    const saved = loadStemName();
-    let stem = saved || newStemName();
-    const hello = h("h1", { class: "stem-hello" });
-    const adjSel = h("select", { "aria-label": "First word" }, ...STEM_ADJ.map(w => h("option", { value: w }, w)));
-    const nounSel = h("select", { "aria-label": "Second word" }, ...STEM_NOUN.map(w => h("option", { value: w }, w)));
-    const numSel = h("select", { "aria-label": "Number" }, ...Array.from({ length: 99 }, (_, i) => h("option", { value: String(i + 1) }, String(i + 1))));
-    function drawStem() {
-      hello.textContent = "Hi, " + stemText(stem) + "!";
-      adjSel.value = stem.adj; nounSel.value = stem.noun; numSel.value = String(stem.num);
-    }
-    [adjSel, nounSel, numSel].forEach(el => el.addEventListener("change", () => { stem = { adj: adjSel.value, noun: nounSel.value, num: Number(numSel.value) }; drawStem(); }));
-    const shuffle = h("button", { class: "btn small sun", type: "button", onclick: () => { stem = newStemName(); drawStem(); } }, "Shuffle");
-    const picker = h("div", { class: "stem-picker", hidden: true }, adjSel, nounSel, numSel);
-    const pickBtn = h("button", { class: "btn small ghost", type: "button", onclick: () => { picker.hidden = !picker.hidden; } }, "Pick my own");
-    drawStem();
+    let stem = getStemName();
+    const hello = h("h1", { class: "stem-hello" }, "Hi, " + stemText(stem) + "!");
     const stemCard = h("div", { class: "stem-card" },
       hello,
-      h("p", { style: { margin: "0 0 10px" } }, saved
-        ? "That's your STEM name. Keep it so we know your feedback is all from you."
-        : "This is your STEM name! We use it instead of your real name, so we know when feedback comes from the same scientist. Like it? Keep it. Want a different one? Shuffle or pick your own."),
-      h("div", { class: "toolbar", style: { margin: 0 } }, shuffle, pickBtn),
-      picker,
-      h("p", { class: "small muted", style: { margin: "10px 0 0" } }, "Already have a STEM name from another computer or tablet? Tap Pick my own and choose the same words."));
+      h("p", { style: { margin: "0 0 10px" } }, "That's your STEM name! We use it instead of your real name, so we know when feedback comes from the same scientist. It stays the same every time you visit on this device."),
+      stemControls(stem, (n) => { stem = n; hello.textContent = "Hi, " + stemText(n) + "!"; renderNav(); }, { notMe: true }),
+      h("p", { class: "small muted", style: { margin: "10px 0 0" } }, "Using a shared computer? Tap Not me so you get your own name. Have a name from another device? Tap Pick my own and choose the same words."));
     const f = h("form", { class: "form" },
       stemCard,
       h("p", { class: "muted" }, "Flops are just as helpful as wins. Tell us exactly what happened. No account needed."),
@@ -546,7 +564,6 @@
         try {
           await B.sendPublicFeedback({ stem_name: stemText(stem), experiment: f.experiment.value, age_range: f.age.value || null, worked: f.worked.value, rating,
             results: f.results.value.trim() || null, hard_part: f.hard.value.trim() || null, improve: f.improve.value.trim() || null });
-          saveStemName(stem);
           render(h("div", { class: "narrow form" }, h("h1", {}, "Thank you, " + stemText(stem) + "!"),
             h("p", {}, "The Galler Girls read every single one. Your feedback helps make the experiments work for kids everywhere."),
             h("p", {}, "Remember your STEM name, ", h("b", {}, stemText(stem)), ", for next time. This device will remember it for you."),
@@ -821,7 +838,7 @@
       h("h2", {}, "Downloading is anonymous"),
       h("p", {}, "Anyone can download the experiment instructions without an account. We don't ask for anything to download them, and the site doesn't use ads, analytics, or tracking cookies."),
       h("h2", {}, "Written feedback without an account"),
-      h("p", {}, "Anyone, including kids, can send written feedback without an account. We ask for the experiment, how it went, optionally an age range, and a STEM name. A STEM name is made only from science words and a number (like Curious Comet 27), so it can't be a real name. It lets us see when feedback comes from the same kid. It's remembered only on the kid's own device, and we never use it to contact anyone. The form reminds kids not to type their name, school, email, phone number, or where they live, and the site automatically blanks out anything that looks like an email address or phone number before it's saved. If anything personal still gets through, we delete it. We never publish this feedback as written. We may describe what testers found in general terms."),
+      h("p", {}, "Anyone, including kids, can send written feedback without an account. We ask for the experiment, how it went, optionally an age range, and a STEM name. A STEM name is made only from science words and a number (like Curious Comet 27), so it can't be a real name. It lets us see when feedback comes from the same kid. The site gives each visitor a STEM name on their first visit and remembers it only on their own device (in the browser), so the same kid keeps the same name across the site. It's only sent to us when they send feedback, and we never use it to contact anyone. The form reminds kids not to type their name, school, email, phone number, or where they live, and the site automatically blanks out anything that looks like an email address or phone number before it's saved. If anything personal still gets through, we delete it. We never publish this feedback as written. We may describe what testers found in general terms."),
       h("h2", {}, "Only grown-ups have accounts"),
       h("p", {}, "To send photos or videos, a parent, guardian, or teacher makes the account, confirms their email, gives permission, and does all the uploading. Kids never get their own login and never give us their email or full name."),
       h("h2", {}, "What we collect and why"),
@@ -888,6 +905,7 @@
       if (p === "feedback") return pageFeedback(a);
       if (p === "privacy") return pagePrivacy();
       if (p === "gallery") return pageGallery();
+      if (p === "stem-name") return pageStemName();
       if (p === "admin") return pageAdmin();
       pageNotFound();
     } catch (e) {
