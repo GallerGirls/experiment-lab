@@ -7,7 +7,8 @@
   const AGE_RANGES = ["Under 8", "8 to 9", "10 to 11", "12 to 13", "14 and up"];
   const WORKED = [["yes", "Yes!"], ["sort of", "Sort of"], ["no", "Not yet"]];
   const RELEASE_PLACES = ["the Experiment Lab website", "Galler Girls social media", "talks and school visits"];
-  const RELEASE_TEXT = "I'm the parent or legal guardian of every child shown in these photos and videos, or a teacher or club leader with written permission from each child's parent or guardian. I give The Galler Girls permission to share them on " + RELEASE_PLACES[0] + ", on " + RELEASE_PLACES[1] + ", and in " + RELEASE_PLACES[2] + ". They will be shown with the experiment and age range only, never a child's name. I can take back this permission anytime from My account, and that deletes these photos and videos.";
+  const RELEASE_TEXT = "I'm the parent or legal guardian of every child shown in these photos and videos, or a teacher or club leader with written permission from each child's parent or guardian. I give The Galler Girls permission to share them on " + RELEASE_PLACES[0] + ", on " + RELEASE_PLACES[1] + ", and in " + RELEASE_PLACES[2] + ". They will be shown with the experiment and age range only, never a child's name. I can take back this permission anytime from My account, and that deletes these photos and videos. Nothing is shared until The Galler Girls receive and check my hand-signed release form.";
+  const RETENTION_YEARS = CFG.RETENTION_YEARS || 2;
 
   // ---------- tiny DOM helper (text is always set safely) ----------
   function h(tag, attrs, ...kids) {
@@ -170,6 +171,14 @@
     const f = h("form", { class: "form", novalidate: true },
       h("h1", {}, "Grown-up sign up"),
       h("p", { class: "muted" }, "Accounts are for adults only. Kids never get their own login. You'll add them by first name or nickname after you sign up."),
+      h("div", { class: "callout small" },
+        h("b", {}, "Before you sign up, here's what we collect"),
+        h("ul", { style: { margin: "6px 0 0", paddingLeft: "1.2em" } },
+          h("li", {}, "From you: your name, email, password, and whether you're a parent or teacher."),
+          h("li", {}, "About each kid: a first name or nickname and an age range. Nothing else."),
+          h("li", {}, "Only if you choose to send them: feedback, photos, and videos. Faces only with a hand-signed release."),
+          h("li", {}, "We use it only to improve the experiments and books, keep it " + RETENTION_YEARS + " years at most, and never sell it. You can review or delete everything anytime.")),
+        h("p", { style: { margin: "6px 0 0" } }, "Full details are on the ", h("a", { href: "#/privacy", target: "_blank" }, "privacy and parent info"), " page.")),
       err,
       h("div", { class: "field" }, h("span", { class: "label" }, "I am a"),
         h("div", { class: "choice-row" },
@@ -300,7 +309,8 @@
       s.improve ? h("p", { class: "small", style: { margin: "6px 0 0" } }, h("b", {}, "Make it better: "), s.improve) : null,
       s.release ? h("p", { class: "small", style: { margin: "6px 0 0" } },
         s.release_withdrawn_at ? h("span", { class: "status" }, "Release withdrawn " + fmtDate(s.release_withdrawn_at))
-          : h("span", { class: "status used" }, "Photo release signed by " + s.release.signer + " on " + fmtDate(s.release.signed_at))) : null
+          : s.release_verified_at ? h("span", { class: "status used" }, "Photo release checked · signed by " + s.release.signer)
+          : h("span", { class: "status new" }, "Photo release signed by " + s.release.signer + " · waiting for signed form check")) : null
     ];
   }
 
@@ -441,13 +451,19 @@
     const sigWrap = h("div", { class: "field", hidden: true, style: { marginTop: "12px" } },
       h("label", { for: "sig" }, "Type your full name to sign"),
       h("p", { class: "hint" }, "Typing your name here counts as your signature. Today's date is saved with it."), sigInput);
+    const formInput = h("input", { type: "file", id: "relform", accept: "image/*,application/pdf" });
+    const formWrap = h("div", { class: "field", hidden: true },
+      h("label", { for: "relform" }, "Upload your hand-signed release form"),
+      h("p", { class: "hint" }, "Download the ", h("a", { href: "sheets/photo-release-form.pdf", target: "_blank", rel: "noopener" }, "photo release form (PDF)"),
+        ", print it, fill it in, sign it, and upload a clear photo or scan here. You can also email it to " + CFG.CONTACT_EMAIL + " instead. We won't share anything until we've checked it."),
+      formInput);
     const relCheck = h("input", { type: "checkbox", name: "release" });
-    relCheck.addEventListener("change", () => { sigWrap.hidden = !relCheck.checked; });
+    relCheck.addEventListener("change", () => { sigWrap.hidden = !relCheck.checked; formWrap.hidden = !relCheck.checked; });
     const releaseBox = h("div", { class: "callout" },
       h("b", {}, "Optional photo and video release"),
       h("p", { class: "small", style: { margin: "6px 0 10px" } }, "Want your kid to show up doing the experiment? Sign this and faces are OK. Skip it and please keep faces out."),
       h("label", { class: "check" }, relCheck, h("span", { class: "small" }, RELEASE_TEXT)),
-      sigWrap);
+      sigWrap, formWrap);
     const f = h("form", { class: "form" },
       h("h1", {}, "Send feedback"),
       h("p", { class: "muted" }, "Flops are just as helpful as wins. Tell us exactly what happened."),
@@ -486,6 +502,8 @@
         if (!files.length) { err.replaceChildren(errorBox("The photo release only applies to photos or videos. Attach one, or uncheck the release.")); window.scrollTo(0, 0); return; }
         if (sig.split(/\s+/).length < 2) { err.replaceChildren(errorBox("To sign the release, type your full name (first and last).")); window.scrollTo(0, 0); return; }
         release = { signer: sig, places: RELEASE_PLACES };
+        const rf = formInput.files[0];
+        if (rf && !(rf.type.startsWith("image/") || rf.type === "application/pdf")) { err.replaceChildren(errorBox("The signed form must be a photo or a PDF.")); window.scrollTo(0, 0); return; }
       }
       const btn = f.querySelector("button[type=submit]");
       await busy(btn, "Sending...", async () => {
@@ -493,7 +511,7 @@
           await B.createSubmission({
             experiment: f.experiment.value, kid_id: f.kid.value, worked: f.worked.value, rating,
             results: f.results.value.trim() || null, hard_part: f.hard.value.trim() || null, improve: f.improve.value.trim() || null,
-            media_ok: true, release
+            media_ok: true, release, release_form: release ? (formInput.files[0] || null) : null
           }, files, (m) => { btn.textContent = m; });
           render(h("div", { class: "narrow form" }, h("h1", {}, "Thank you!"),
             h("p", {}, "The Galler Girls read every single one. Your feedback helps make the experiments work for kids everywhere."),
@@ -511,7 +529,7 @@
     const listBox = h("div");
     const fExp = h("select", {}, h("option", { value: "" }, "All experiments"), ...EXPS.map(e => h("option", { value: e.id }, e.lead + ": " + e.title)));
     const fStatus = h("select", {}, h("option", { value: "" }, "Any status"), ...["new", "reviewed", "used"].map(s => h("option", { value: s }, s)));
-    const fRel = h("select", {}, h("option", { value: "" }, "Any photo release"), h("option", { value: "signed" }, "Release signed"), h("option", { value: "none" }, "No release"));
+    const fRel = h("select", {}, h("option", { value: "" }, "Any photo release"), h("option", { value: "signed" }, "Release checked"), h("option", { value: "pending" }, "Waiting for form check"), h("option", { value: "none" }, "No release"));
     let inGallery = new Set();
     try { inGallery = new Set((await B.listGallery()).map(g => g.id)); } catch (e) { /* gallery empty or unavailable */ }
     const stats = h("div", { class: "stats" }, ...EXPS.map(e => {
@@ -521,9 +539,10 @@
       return h("div", { class: "stat", style: { "--c": e.color } }, h("span", { class: "small muted" }, e.lead), h("b", {}, String(rows.length)), h("span", { class: "small" }, rows.length ? avg + "★ avg · " + worked + " worked" : "No feedback yet"));
     }));
     async function draw() {
-      const okRel = (s) => s.release && !s.release_withdrawn_at;
+      const relState = (s) => !s.release || s.release_withdrawn_at ? "none" : s.release_verified_at ? "signed" : "pending";
+      const okRel = (s) => relState(s) === "signed";
       const rows = all.filter(s => (!fExp.value || s.experiment === fExp.value) && (!fStatus.value || s.status === fStatus.value)
-        && (!fRel.value || (fRel.value === "signed" ? okRel(s) : !okRel(s))));
+        && (!fRel.value || relState(s) === fRel.value));
       if (!rows.length) { listBox.replaceChildren(h("p", { class: "muted" }, "No feedback matches.")); return; }
       const items = [];
       for (const s of rows) {
@@ -542,12 +561,32 @@
               s.admin_note = newNote;
               draw();
             } catch (e) { alert("Couldn't remove it. " + e.message); }
-          }), galleryButtons(s, okRel(s)), note, btns));
+          }), await releaseTools(s, relState(s)), galleryButtons(s, okRel(s)), note, btns));
       }
       listBox.replaceChildren(...items);
     }
+    async function releaseTools(s, state) {
+      if (state !== "pending") return null;
+      const box = h("div", { class: "callout small", style: { marginTop: "10px", marginBottom: 0 } },
+        h("b", {}, "Check the signed release form before sharing anything."),
+        h("p", { style: { margin: "4px 0 8px" } }, "Make sure it's hand-signed, the parent name matches " + s.release.signer + ", and the child, age range, and experiment match this feedback. If it came by email instead, check that one."));
+      if (s.release_form_path) {
+        const url = await B.mediaUrl(s.release_form_path).catch(() => null);
+        if (url) box.append(h("p", { style: { margin: "0 0 8px" } }, h("a", { href: url, target: "_blank", rel: "noopener" }, "Open the uploaded signed form")));
+      } else box.append(h("p", { style: { margin: "0 0 8px" } }, "No form was uploaded. Look for it in the " + CFG.CONTACT_EMAIL + " inbox."));
+      const ok = h("button", { class: "btn small", type: "button" }, "I checked the signed form");
+      ok.addEventListener("click", () => {
+        if (!confirm("Confirm the signed form is complete and matches this feedback? This allows these photos and videos to be shared.")) return;
+        busy(ok, "Saving...", async () => { try { await B.verifyRelease(s.id); s.release_verified_at = new Date().toISOString(); draw(); } catch (e) { alert(e.message); } });
+      });
+      box.append(ok);
+      return box;
+    }
     function galleryButtons(s, ok) {
-      if (!ok || !(s.submission_media || []).length) return h("p", { class: "small muted", style: { margin: "6px 0 0" } }, s.release ? "Release withdrawn. Don't share these." : "No photo release. Don't share these, and remove any that show faces.");
+      if (!ok || !(s.submission_media || []).length) return h("p", { class: "small muted", style: { margin: "6px 0 0" } },
+        !s.release ? "No photo release. Don't share these, and remove any that show faces."
+          : s.release_withdrawn_at ? "Release withdrawn. Don't share these."
+          : !(s.submission_media || []).length ? "" : "Waiting for the signed form check. Don't share these yet.");
       return h("div", { class: "toolbar", style: { marginTop: "8px", marginBottom: 0 } }, ...s.submission_media.map((m, i) => {
         const gid = B.galleryId(s.id, m.path), on = inGallery.has(gid);
         const label = (m.mime.startsWith("video") ? "video " : "photo ") + (i + 1);
@@ -562,48 +601,75 @@
     fExp.addEventListener("change", draw); fStatus.addEventListener("change", draw); fRel.addEventListener("change", draw);
     const csv = h("button", { class: "btn ghost small" }, "Download all as spreadsheet (CSV)");
     csv.addEventListener("click", () => {
-      const cols = ["created_at", "experiment", "kid", "age_range", "role", "org", "worked", "rating", "results", "hard_part", "improve", "files", "status", "admin_note", "release_signed_by", "release_date", "release_withdrawn"];
+      const cols = ["created_at", "experiment", "kid", "age_range", "role", "org", "worked", "rating", "results", "hard_part", "improve", "files", "status", "admin_note", "release_signed_by", "release_date", "release_checked", "release_withdrawn"];
       const esc = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
-      const lines = [cols.join(",")].concat(all.map(s => [s.created_at, s.experiment, s.kids && s.kids.nickname, s.kids && s.kids.age_range, s.profiles && s.profiles.role, s.profiles && s.profiles.org_name, s.worked, s.rating, s.results, s.hard_part, s.improve, (s.submission_media || []).length, s.status, s.admin_note, s.release && s.release.signer, s.release && s.release.signed_at, s.release_withdrawn_at].map(esc).join(",")));
+      const lines = [cols.join(",")].concat(all.map(s => [s.created_at, s.experiment, s.kids && s.kids.nickname, s.kids && s.kids.age_range, s.profiles && s.profiles.role, s.profiles && s.profiles.org_name, s.worked, s.rating, s.results, s.hard_part, s.improve, (s.submission_media || []).length, s.status, s.admin_note, s.release && s.release.signer, s.release && s.release.signed_at, s.release_verified_at, s.release_withdrawn_at].map(esc).join(",")));
       const a = h("a", { href: URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" })), download: "experiment-feedback.csv" });
       document.body.append(a); a.click(); a.remove();
     });
-    render(h("h1", {}, "Feedback inbox"), stats, h("div", { class: "toolbar" }, fExp, fStatus, fRel, csv), listBox);
+    const cutoff = new Date(); cutoff.setFullYear(cutoff.getFullYear() - RETENTION_YEARS);
+    const old = all.filter(s => new Date(s.created_at) < cutoff);
+    const retention = h("div", { class: "callout small" }, old.length
+      ? [h("b", {}, old.length + " feedback item" + (old.length > 1 ? "s are" : " is") + " older than " + RETENTION_YEARS + " years. "),
+         "The privacy page promises to delete feedback after " + RETENTION_YEARS + " years. ",
+         (() => { const b = h("button", { class: "btn danger small", type: "button" }, "Delete them now");
+           b.addEventListener("click", () => { if (!confirm("Delete " + old.length + " old feedback items and their photos, videos, and forms for good?")) return;
+             busy(b, "Deleting...", async () => { for (const s of old) await B.deleteSubmissionAsAdmin(s); pageAdmin(); }); }); return b; })()]
+      : "Nothing is older than " + RETENTION_YEARS + " years, so there's nothing to clean up yet.");
+    render(h("h1", {}, "Feedback inbox"), stats, retention, h("div", { class: "toolbar" }, fExp, fStatus, fRel, csv), listBox);
     draw();
   }
 
   function pagePrivacy() {
     const mail = CFG.CONTACT_EMAIL;
+    const contactLines = [h("li", {}, "Email ", h("a", { href: "mailto:" + mail }, mail))];
+    if (CFG.CONTACT_ADDRESS) contactLines.push(h("li", {}, "Mail " + CFG.CONTACT_ADDRESS));
+    if (CFG.CONTACT_PHONE) contactLines.push(h("li", {}, "Phone " + CFG.CONTACT_PHONE));
     render(h("div", { class: "narrow prose panel" },
       h("h1", {}, "Privacy and parent info"),
-      h("p", {}, "This site is run by The Galler Girls, the authors of the Big Questions, Bright Futures books. We built it so kids can try our experiments and tell us how to make them better. Here is exactly what we collect, why, who sees it, and how to delete it."),
+      h("p", {}, "This site is run by " + (CFG.OPERATOR_NAME || "The Galler Girls") + ", the authors of the Big Questions, Bright Futures books. We built it so kids can try our experiments and tell us how to make them better. Here is exactly what we collect, why, who sees it, how long we keep it, and how to delete it."),
+      h("h2", {}, "Who runs this site"),
+      h("ul", {}, h("li", {}, CFG.OPERATOR_NAME || "The Galler Girls"), ...contactLines),
       h("h2", {}, "Downloading is anonymous"),
-      h("p", {}, "Anyone can download the experiment instructions without an account. We don't ask for anything to download them."),
+      h("p", {}, "Anyone can download the experiment instructions without an account. We don't ask for anything to download them, and the site doesn't use ads, analytics, or tracking cookies."),
       h("h2", {}, "Only grown-ups have accounts"),
-      h("p", {}, "To send feedback, a parent, guardian, or teacher makes the account and does all the uploading. Kids never get their own login and never give us their email or full name."),
+      h("p", {}, "To send feedback, a parent, guardian, or teacher makes the account, confirms their email, gives permission, and does all the uploading. Kids never get their own login and never give us their email or full name."),
       h("h2", {}, "What we collect and why"),
       h("ul", {},
         h("li", {}, h("b", {}, "From the grown-up. "), "Your name, email, and password, so you can log in and we can reach you if something goes wrong. Whether you're a parent or a teacher, plus your school or club name if you're a teacher, so we know what setting the feedback came from. The date you gave permission."),
         h("li", {}, h("b", {}, "About each kid. "), "A first name or nickname and an age range, so we can tell which experiments work for which ages. Nothing else."),
-        h("li", {}, h("b", {}, "Feedback you choose to send. "), "Ratings, written answers, and any photos or videos you upload, so we can see what worked and fix what didn't. Photos are shrunk before they upload. We ask that nothing shows names, school logos, or anything that shows where you live, and no faces unless you sign the photo release.")),
-      h("p", {}, "We use your feedback to improve the experiments and the books. We may describe what testers found in general terms, without names. We never sell your information and we don't show ads."),
+        h("li", {}, h("b", {}, "Feedback you choose to send. "), "Ratings, written answers, and any photos or videos you upload, so we can see what worked and fix what didn't. Photos are shrunk before they upload. We ask that nothing shows names, school logos, or anything that shows where you live, and no faces unless you sign the photo release."),
+        h("li", {}, h("b", {}, "A signed release, only if you choose to share photos. "), "Your typed name, the date, and a photo or scan of the hand-signed release form, so we have proof of your permission.")),
+      h("p", {}, "We use your feedback only to improve the experiments and the books. We may describe what testers found in general terms, without names. We never sell your information, we don't show ads, and we don't use it to market to you or your kids."),
       h("h2", {}, "The optional photo and video release"),
-      h("p", {}, "When you send photos or videos, you can choose to sign a release. Only then do we share them, and only on " + RELEASE_PLACES[0] + " (the Kids in the Lab gallery), on " + RELEASE_PLACES[1] + ", and in " + RELEASE_PLACES[2] + ". We show the experiment and age range only, never a child's name. We save your typed name and the date as your signature."),
-      h("p", {}, "You can take back permission anytime with \u201cTake back photo permission\u201d on My account. That removes the photos and videos from the gallery and deletes them from our files right away. We'll also take down any social media posts that used them within 30 days. We can't pull back copies other people may have already saved, and we can't undo a talk that already happened."),
-      h("p", {}, "Without a signed release, we never share your photos or videos anywhere. If one shows a face, we delete it."),
+      h("p", {}, "Photos and videos that show a child's face are shared only after you sign a release online and send us a hand-signed release form, and we check that form. Shared photos appear only on " + RELEASE_PLACES[0] + " (the Kids in the Lab gallery), on " + RELEASE_PLACES[1] + ", and in " + RELEASE_PLACES[2] + ", with the experiment and age range only, never a child's name."),
+      h("p", {}, "You can take back permission anytime with \u201cTake back photo permission\u201d on My account or by emailing us. That removes the photos and videos from the gallery and deletes them from our files right away. We'll also take down any social media posts that used them within 30 days. We can't pull back copies other people may have already saved, and we can't undo a talk that already happened."),
+      h("p", {}, "Without a checked release, we never share your photos or videos anywhere. If one shows a face, we delete it."),
       h("h2", {}, "Who sees it"),
-      h("p", {}, "Only The Galler Girls, the authors of the books, unless you signed the photo release for a photo or video. You can see your own account and feedback. No other family, teacher, or visitor can see anything you send. Your information is stored securely by Google's Firebase service, which holds it for us and doesn't use it for anything else."),
-      h("h2", {}, "How to delete it"),
+      h("p", {}, "Only The Galler Girls, the authors of the books, unless you signed a release that we've checked. You can see your own account and feedback. No other family, teacher, or visitor can see anything you send."),
+      h("h2", {}, "Services that hold the information for us"),
+      h("p", {}, "We don't sell or give your information to anyone. These companies store or deliver it for us, only to run this site."),
       h("ul", {},
+        h("li", {}, h("b", {}, "Google Firebase "), "stores accounts, feedback, photos, and videos in the United States."),
+        h("li", {}, h("b", {}, "Resend "), "sends the sign-up and password emails, so it receives your email address."),
+        h("li", {}, h("b", {}, "GitHub Pages "), "shows the website's pages. It doesn't receive anything you type into forms.")),
+      h("h2", {}, "How long we keep it"),
+      h("p", {}, "We keep feedback, photos, videos, and signed forms for up to " + RETENTION_YEARS + " years after you send them, then delete them. Photos you've given permission to share stay in the gallery until you take back permission or the " + RETENTION_YEARS + " years are up. Your account and your kids' nicknames stay until you delete them."),
+      h("h2", {}, "Your choices as a parent"),
+      h("ul", {},
+        h("li", {}, "Review everything we have about your kid anytime on My account. It shows their nickname, age range, every piece of feedback, and every photo and video."),
         h("li", {}, "Delete any piece of feedback, with its photos and videos, from My account."),
         h("li", {}, "Remove a kid's nickname from My account."),
-        h("li", {}, "Press \u201cDelete my account and everything in it\u201d at the bottom of My account. That instantly erases your account, your kids' nicknames, all your feedback, and every photo and video."),
+        h("li", {}, "Stop sending feedback anytime. Nothing more is collected unless you send it."),
+        h("li", {}, "Press \u201cDelete my account and everything in it\u201d at the bottom of My account. That instantly erases your account, your kids' nicknames, all your feedback, and every photo, video, and form."),
         h("li", {}, "Or email ", h("a", { href: "mailto:" + mail }, mail), " and we'll delete everything within 30 days.")),
       h("p", {}, "Photos and videos are always optional. You can send written feedback only."),
+      h("h2", {}, "How we protect it"),
+      h("p", {}, "The site uses a secure (HTTPS) connection. Each family's information is locked so only that family and The Galler Girls can open it. Only a small number of admins on The Galler Girls team can see feedback."),
       h("h2", {}, "Teachers and clubs"),
-      h("p", {}, "If you sign up as a teacher or club leader, please make sure you have each family's permission, following your school or organization's photo and media rules, before adding students or uploading anything."),
+      h("p", {}, "If you sign up as a teacher or club leader, please make sure you have each family's permission, following your school or organization's photo and media rules, before adding students or uploading anything. For any photo that shows a child, send one hand-signed release form per child."),
       h("h2", {}, "Questions"),
-      h("p", {}, "Email ", h("a", { href: "mailto:" + mail }, mail), "."),
+      h("p", {}, "Email ", h("a", { href: "mailto:" + mail }, mail), ". A grown-up will answer."),
       h("p", { class: "small muted" }, "Version " + CFG.CONSENT_VERSION)
     ));
   }

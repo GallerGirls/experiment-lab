@@ -9,7 +9,7 @@ rules_version = '2';
 // - Admins can read all feedback and change only its status and notes.
 // - Admins are listed in the "admins" collection, which can only be edited in the Firebase console.
 // - A photo release is optional. Parents can take it back once, which removes that feedback's photos from the gallery.
-// - The public gallery only holds photos from feedback with a signed release that hasn't been taken back.
+// - The public gallery only holds photos from feedback with a release that an admin checked (hand-signed form) and that hasn't been taken back.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -64,7 +64,7 @@ service cloud.firestore {
       allow create: if verified()
         && request.resource.data.keys().hasOnly(['ownerId', 'ownerName', 'ownerRole', 'ownerOrg', 'kidNickname', 'kidAge',
              'experiment', 'worked', 'rating', 'results', 'hardPart', 'improve', 'media', 'status', 'adminNote', 'createdAt',
-             'release', 'releaseWithdrawnAt'])
+             'release', 'releaseWithdrawnAt', 'releaseFormPath', 'releaseVerifiedAt'])
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.experiment in ['glider', 'wind-house', 'radish', 'solar-fan', 'water-filter']
         && request.resource.data.worked in ['yes', 'sort of', 'no']
@@ -77,10 +77,18 @@ service cloud.firestore {
         && request.resource.data.adminNote == null
         && request.resource.data.createdAt == request.time
         && validRelease(request.resource.data.get('release', null))
-        && request.resource.data.get('releaseWithdrawnAt', null) == null;
+        && request.resource.data.get('releaseWithdrawnAt', null) == null
+        && request.resource.data.get('releaseVerifiedAt', null) == null
+        && (request.resource.data.get('releaseFormPath', null) == null
+            || (request.resource.data.get('release', null) != null
+                && request.resource.data.releaseFormPath.matches('uploads/' + request.auth.uid + '/' + subId + '/release-form-[^/]+')));
       allow update: if isAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'adminNote'])
-        && request.resource.data.status in ['new', 'reviewed', 'used'];
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'adminNote', 'releaseVerifiedAt'])
+        && request.resource.data.status in ['new', 'reviewed', 'used']
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['releaseVerifiedAt'])
+            || (resource.data.get('release', null) != null
+                && resource.data.get('releaseWithdrawnAt', null) == null
+                && request.resource.data.releaseVerifiedAt == request.time));
       allow update: if signedIn() && resource.data.ownerId == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['releaseWithdrawnAt'])
         && resource.data.get('release', null) != null
@@ -96,6 +104,8 @@ service cloud.firestore {
         && request.resource.data.addedAt == request.time
         && get(/databases/$(database)/documents/submissions/$(request.resource.data.submissionId)).data.get('release', null) != null
         && get(/databases/$(database)/documents/submissions/$(request.resource.data.submissionId)).data.get('releaseWithdrawnAt', null) == null
+        && get(/databases/$(database)/documents/submissions/$(request.resource.data.submissionId)).data.get('releaseVerifiedAt', null) != null
+        && !request.resource.data.path.matches('.*/release-form-.*')
         && get(/databases/$(database)/documents/submissions/$(request.resource.data.submissionId)).data.ownerId == request.resource.data.ownerId
         && request.resource.data.path.matches('uploads/' + request.resource.data.ownerId + '/' + request.resource.data.submissionId + '/[^/]+')
         && itemId == request.resource.data.submissionId + '_' + request.resource.data.path.split('/')[3];

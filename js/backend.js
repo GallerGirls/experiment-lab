@@ -7,7 +7,7 @@
   const MAX_SECONDS = cfg.MAX_VIDEO_SECONDS || 30;
   const PHOTO_PX = cfg.PHOTO_MAX_PX || 1600;
   const MAX_PHOTO = 10 * 1024 * 1024;
-  const RELEASE_VERSION = "release-v1-2026-12";
+  const RELEASE_VERSION = "release-v2-2026-12";
   const fileOf = (path) => path.split("/").pop();
   const galleryId = (subId, path) => subId + "_" + fileOf(path);
 
@@ -77,6 +77,8 @@
         kids: { nickname: d.kidNickname, age_range: d.kidAge },
         release: d.release ? { signer: d.release.signerName, signed_at: iso(d.release.signedAt), places: d.release.places } : null,
         release_withdrawn_at: d.releaseWithdrawnAt ? iso(d.releaseWithdrawnAt) : null,
+        release_form_path: d.releaseFormPath || null,
+        release_verified_at: d.releaseVerifiedAt ? iso(d.releaseVerifiedAt) : null,
         profiles: { full_name: d.ownerName, role: d.ownerRole, org_name: d.ownerOrg },
         submission_media: (d.media || []).map(m => ({ path: m.path, mime: m.mime, size_bytes: m.size }))
       };
@@ -109,6 +111,7 @@
       for (const m of s.submission_media || []) {
         await F.deleteObject(F.ref(storage, m.path)).catch(e => { if (e.code !== "storage/object-not-found") throw e; });
       }
+      if (s.release_form_path) await F.deleteObject(F.ref(storage, s.release_form_path)).catch(e => { if (e.code !== "storage/object-not-found") throw e; });
       await F.deleteDoc(F.doc(db, "submissions", s.id));
     }
     const friendly = (e) => {
@@ -176,6 +179,14 @@
           });
           media.push({ path, mime: f.type, size: f.size });
         }
+        let releaseFormPath = null;
+        if (fields.release && fields.release_form) {
+          const rf = fields.release_form.type.startsWith("image/") ? await shrinkPhoto(fields.release_form) : fields.release_form;
+          if (rf.size > MAX_PHOTO) throw new Error("The signed form is over 10 MB. Try a smaller photo or scan.");
+          releaseFormPath = "uploads/" + user.id + "/" + subRef.id + "/release-form-" + safeName(rf);
+          onProgress && onProgress("Uploading signed form...");
+          await new Promise((res, rej) => F.uploadBytesResumable(F.ref(storage, releaseFormPath), rf, { contentType: rf.type }).on("state_changed", null, rej, res));
+        }
         const kidDoc = fields.kid_id ? await F.getDoc(F.doc(db, "users", user.id, "kids", fields.kid_id)) : null;
         const kid = kidDoc && kidDoc.exists() ? kidDoc.data() : {};
         await F.setDoc(subRef, {
@@ -185,7 +196,7 @@
           results: fields.results, hardPart: fields.hard_part, improve: fields.improve,
           media, status: "new", adminNote: null, createdAt: F.serverTimestamp(),
           release: fields.release ? { signerName: fields.release.signer, places: fields.release.places, version: RELEASE_VERSION, signedAt: F.serverTimestamp() } : null,
-          releaseWithdrawnAt: null
+          releaseWithdrawnAt: null, releaseFormPath, releaseVerifiedAt: null
         });
         return { id: subRef.id };
       }),
@@ -215,6 +226,8 @@
           await F.deleteObject(F.ref(storage, m.path)).catch(e => { if (e.code !== "storage/object-not-found") throw e; });
         }
       }),
+      verifyRelease: wrap(async (id) => { await F.updateDoc(F.doc(db, "submissions", id), { releaseVerifiedAt: F.serverTimestamp() }); }),
+      deleteSubmissionAsAdmin: wrap(async (s) => removeSub(s)),
       listGallery: wrap(async () => {
         const snap = await F.getDocs(F.collection(db, "gallery"));
         const items = snap.docs.map(d => ({ id: d.id, ...d.data(), added_at: iso(d.data().addedAt) }));
@@ -296,7 +309,9 @@
         const d = load();
         const kid = d.kids.find(k => k.id === fields.kid_id);
         const sub = Object.assign({ id: id(), owner_id: d.session, status: "new", admin_note: null, created_at: new Date().toISOString(), kidNick: kid && kid.nickname }, fields,
-          { release: fields.release ? { signer: fields.release.signer, places: fields.release.places, signed_at: new Date().toISOString() } : null, release_withdrawn_at: null });
+          { release: fields.release ? { signer: fields.release.signer, places: fields.release.places, signed_at: new Date().toISOString() } : null, release_withdrawn_at: null, release_verified_at: null, release_form_path: null });
+        delete sub.release_form;
+        if (fields.release && fields.release_form) { sub.release_form_path = "uploads/" + d.session + "/" + sub.id + "/release-form-" + safeName(fields.release_form); blobs[sub.release_form_path] = URL.createObjectURL(fields.release_form); }
         d.subs.unshift(sub);
         let i = 0;
         for (const f of ready) {
@@ -328,6 +343,8 @@
         for (const m of s.submission_media || []) delete blobs[m.path];
         save();
       },
+      async verifyRelease(sid) { const d = load(); const s = d.subs.find(x => x.id === sid); if (s) { s.release_verified_at = new Date().toISOString(); save(); } },
+      async deleteSubmissionAsAdmin(sub) { return this.deleteSubmission(sub); },
       async listGallery() { const d = load(); return (d.gallery || []).map(g => Object.assign({}, g, { url: blobs[g.path] || null })).filter(g => g.url); },
       async addToGallery(s, m) { const d = load(); d.gallery = d.gallery || []; d.gallery.unshift({ id: galleryId(s.id, m.path), submissionId: s.id, ownerId: s.owner_id, path: m.path, mime: m.mime, experiment: s.experiment, kidAge: s.kids && s.kids.age_range, added_at: new Date().toISOString() }); save(); },
       async removeFromGallery(s, m) { const d = load(); d.gallery = (d.gallery || []).filter(g => g.id !== galleryId(s.id, m.path)); save(); },
