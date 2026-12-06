@@ -19,7 +19,7 @@ window.SITE_CONFIG = {
   },
   CONTACT_EMAIL: "support@gallergirls.com",
   SITE_NAME: "Big Questions, Bright Futures Experiment Lab",
-  CONSENT_VERSION: "v4-2026-12",
+  CONSENT_VERSION: "v5-2026-12",
 
   // Who runs the site. COPPA asks the privacy notice to list a mailing address and phone number.
   // A P.O. box or a business phone line is fine. Leave blank until you have them.

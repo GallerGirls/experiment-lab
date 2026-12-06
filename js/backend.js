@@ -7,7 +7,8 @@
   const MAX_SECONDS = cfg.MAX_VIDEO_SECONDS || 30;
   const PHOTO_PX = cfg.PHOTO_MAX_PX || 1600;
   const MAX_PHOTO = 10 * 1024 * 1024;
-  const RELEASE_VERSION = "release-v2-2026-12";
+  const CONSENT_FORM_VERSION = "consent-v1-2026-12";
+  const MAX_FORM_FILES = 10;
   const fileOf = (path) => path.split("/").pop();
   const galleryId = (subId, path) => subId + "_" + fileOf(path);
 
@@ -75,10 +76,7 @@
         results: d.results, hard_part: d.hardPart, improve: d.improve,
         status: d.status, admin_note: d.adminNote, created_at: iso(d.createdAt), owner_id: d.ownerId,
         kids: { nickname: d.kidNickname, age_range: d.kidAge },
-        release: d.release ? { signer: d.release.signerName, signed_at: iso(d.release.signedAt), places: d.release.places } : null,
-        release_withdrawn_at: d.releaseWithdrawnAt ? iso(d.releaseWithdrawnAt) : null,
-        release_form_path: d.releaseFormPath || null,
-        release_verified_at: d.releaseVerifiedAt ? iso(d.releaseVerifiedAt) : null,
+        share_ok: !!d.shareOk,
         profiles: { full_name: d.ownerName, role: d.ownerRole, org_name: d.ownerOrg },
         submission_media: (d.media || []).map(m => ({ path: m.path, mime: m.mime, size_bytes: m.size }))
       };
@@ -111,8 +109,23 @@
       for (const m of s.submission_media || []) {
         await F.deleteObject(F.ref(storage, m.path)).catch(e => { if (e.code !== "storage/object-not-found") throw e; });
       }
-      if (s.release_form_path) await F.deleteObject(F.ref(storage, s.release_form_path)).catch(e => { if (e.code !== "storage/object-not-found") throw e; });
       await F.deleteDoc(F.doc(db, "submissions", s.id));
+    }
+    const delFile = (path) => F.deleteObject(F.ref(storage, path)).catch(e => { if (e.code !== "storage/object-not-found") throw e; });
+    const shapeConsent = (uid, d) => d ? {
+      uid, signer: d.signerName, signed_at: iso(d.signedAt), places: d.places || [], form_paths: d.formPaths || [],
+      verified_at: d.verifiedAt ? iso(d.verifiedAt) : null, withdrawn_at: d.withdrawnAt ? iso(d.withdrawnAt) : null
+    } : null;
+    async function getConsent(uid) {
+      const snap = await F.getDoc(F.doc(db, "consents", uid));
+      return snap.exists() ? shapeConsent(uid, snap.data()) : null;
+    }
+    const consentOk = (c) => !!(c && c.verified_at && !c.withdrawn_at);
+    async function deleteConsent(uid) {
+      const c = await getConsent(uid);
+      if (!c) return;
+      for (const p of c.form_paths) await delFile(p);
+      await F.deleteDoc(F.doc(db, "consents", uid));
     }
     const friendly = (e) => {
       const map = {
@@ -164,6 +177,7 @@
       removeKid: wrap(async (id) => { await F.deleteDoc(F.doc(db, "users", auth.currentUser.uid, "kids", id)); }),
       createSubmission: wrap(async (fields, files, onProgress) => {
         const user = await currentUser();
+        if (files.length && !consentOk(await getConsent(user.id))) throw new Error("Photos and videos need a parent consent form on file. Send written feedback for now, or set up consent on My account.");
         const ready = await prepareFiles(files, onProgress);
         const subRef = F.doc(F.collection(db, "submissions"));
         const media = [];
@@ -179,14 +193,6 @@
           });
           media.push({ path, mime: f.type, size: f.size });
         }
-        let releaseFormPath = null;
-        if (fields.release && fields.release_form) {
-          const rf = fields.release_form.type.startsWith("image/") ? await shrinkPhoto(fields.release_form) : fields.release_form;
-          if (rf.size > MAX_PHOTO) throw new Error("The signed form is over 10 MB. Try a smaller photo or scan.");
-          releaseFormPath = "uploads/" + user.id + "/" + subRef.id + "/release-form-" + safeName(rf);
-          onProgress && onProgress("Uploading signed form...");
-          await new Promise((res, rej) => F.uploadBytesResumable(F.ref(storage, releaseFormPath), rf, { contentType: rf.type }).on("state_changed", null, rej, res));
-        }
         const kidDoc = fields.kid_id ? await F.getDoc(F.doc(db, "users", user.id, "kids", fields.kid_id)) : null;
         const kid = kidDoc && kidDoc.exists() ? kidDoc.data() : {};
         await F.setDoc(subRef, {
@@ -195,8 +201,7 @@
           experiment: fields.experiment, worked: fields.worked, rating: fields.rating,
           results: fields.results, hardPart: fields.hard_part, improve: fields.improve,
           media, status: "new", adminNote: null, createdAt: F.serverTimestamp(),
-          release: fields.release ? { signerName: fields.release.signer, places: fields.release.places, version: RELEASE_VERSION, signedAt: F.serverTimestamp() } : null,
-          releaseWithdrawnAt: null, releaseFormPath, releaseVerifiedAt: null
+          shareOk: !!(media.length && fields.share_ok)
         });
         return { id: subRef.id };
       }),
@@ -208,6 +213,7 @@
         for (const s of await mySubs(u.uid)) await removeSub(s);
         const kids = await F.getDocs(F.collection(db, "users", u.uid, "kids"));
         for (const k of kids.docs) await F.deleteDoc(k.ref);
+        await deleteConsent(u.uid);
         await F.deleteDoc(F.doc(db, "users", u.uid));
         await F.deleteUser(u);
         cache = null;
@@ -218,15 +224,49 @@
         if (subId) await F.deleteDoc(F.doc(db, "gallery", galleryId(subId, path))).catch(() => {});
         await F.deleteObject(F.ref(storage, path)).catch(e => { if (e.code !== "storage/object-not-found") throw e; });
       }),
-      withdrawRelease: wrap(async (s) => {
+      getMyConsent: wrap(async () => getConsent(auth.currentUser.uid)),
+      submitConsent: wrap(async (signer, places, formFiles, onProgress) => {
         const uid = auth.currentUser.uid;
-        await F.updateDoc(F.doc(db, "submissions", s.id), { releaseWithdrawnAt: F.serverTimestamp() });
-        for (const g of await galleryDocsFor(s.id, uid)) await F.deleteDoc(g.ref);
-        for (const m of s.submission_media || []) {
-          await F.deleteObject(F.ref(storage, m.path)).catch(e => { if (e.code !== "storage/object-not-found") throw e; });
+        if (!formFiles.length) throw new Error("Upload a photo or scan of the signed form.");
+        if (formFiles.length > MAX_FORM_FILES) throw new Error("Please upload " + MAX_FORM_FILES + " forms or fewer at a time.");
+        await deleteConsent(uid); // replaces a form that's waiting, or one that was taken back
+        const paths = [];
+        let i = 0;
+        for (const f of formFiles) {
+          i++;
+          if (!(f.type.startsWith("image/") || f.type === "application/pdf")) throw new Error(f.name + " must be a photo or a PDF.");
+          const rf = f.type.startsWith("image/") ? await shrinkPhoto(f) : f;
+          if (rf.size > MAX_PHOTO) throw new Error(f.name + " is over 10 MB. Try a smaller photo or scan.");
+          const path = "uploads/" + uid + "/consent/consent-form-" + safeName(rf);
+          onProgress && onProgress("Uploading form " + i + " of " + formFiles.length + "...");
+          await new Promise((res, rej) => F.uploadBytesResumable(F.ref(storage, path), rf, { contentType: rf.type }).on("state_changed", null, rej, res));
+          paths.push(path);
         }
+        await F.setDoc(F.doc(db, "consents", uid), {
+          signerName: signer, places, version: CONSENT_FORM_VERSION, formPaths: paths,
+          signedAt: F.serverTimestamp(), verifiedAt: null, withdrawnAt: null
+        });
       }),
-      verifyRelease: wrap(async (id) => { await F.updateDoc(F.doc(db, "submissions", id), { releaseVerifiedAt: F.serverTimestamp() }); }),
+      withdrawConsent: wrap(async () => {
+        const uid = auth.currentUser.uid;
+        await F.updateDoc(F.doc(db, "consents", uid), { withdrawnAt: F.serverTimestamp() });
+        const g = await F.getDocs(F.query(F.collection(db, "gallery"), F.where("ownerId", "==", uid)));
+        for (const d of g.docs) await F.deleteDoc(d.ref);
+        for (const s of await mySubs(uid)) for (const m of s.submission_media || []) await delFile(m.path);
+      }),
+      listConsents: wrap(async () => {
+        const snap = await F.getDocs(F.collection(db, "consents"));
+        const out = [];
+        for (const d of snap.docs) {
+          const c = shapeConsent(d.id, d.data());
+          const u = await F.getDoc(F.doc(db, "users", d.id)).catch(() => null);
+          const ud = u && u.exists() ? u.data() : {};
+          c.account = { full_name: ud.fullName || "", role: ud.role || "", org_name: ud.orgName || null };
+          out.push(c);
+        }
+        return out.sort((a, b) => b.signed_at.localeCompare(a.signed_at));
+      }),
+      verifyConsent: wrap(async (uid) => { await F.updateDoc(F.doc(db, "consents", uid), { verifiedAt: F.serverTimestamp() }); }),
       deleteSubmissionAsAdmin: wrap(async (s) => removeSub(s)),
       listGallery: wrap(async () => {
         const snap = await F.getDocs(F.collection(db, "gallery"));
@@ -252,14 +292,15 @@
 
   // ---------------- Demo (browser only) ----------------
   function demoBackend() {
-    const KEY = "bqbf-demo-v2";
+    const KEY = "bqbf-demo-v3";
     const blobs = {};
     let mem = null;
     const listeners = [];
     function load() {
       if (mem) return mem;
       try { mem = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { mem = null; }
-      mem = mem || { users: [], session: null, kids: [], subs: [], media: [] };
+      mem = mem || { users: [], session: null, kids: [], subs: [], media: [], consents: {}, gallery: [] };
+      mem.consents = mem.consents || {}; mem.gallery = mem.gallery || [];
       return mem;
     }
     function save() { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) { /* preview only */ } }
@@ -305,13 +346,13 @@
       async addKid(nickname, ageRange) { const d = load(); d.kids.push({ id: id(), owner_id: d.session, nickname, age_range: ageRange, created_at: new Date().toISOString() }); save(); },
       async removeKid(kid) { const d = load(); d.kids = d.kids.filter(k => k.id !== kid); save(); },
       async createSubmission(fields, files, onProgress) {
-        const ready = await prepareFiles(files, onProgress);
         const d = load();
+        const c = d.consents[d.session];
+        if (files.length && !(c && c.verified_at && !c.withdrawn_at)) throw new Error("Photos and videos need a parent consent form on file. Send written feedback for now, or set up consent on My account.");
+        const ready = await prepareFiles(files, onProgress);
         const kid = d.kids.find(k => k.id === fields.kid_id);
         const sub = Object.assign({ id: id(), owner_id: d.session, status: "new", admin_note: null, created_at: new Date().toISOString(), kidNick: kid && kid.nickname }, fields,
-          { release: fields.release ? { signer: fields.release.signer, places: fields.release.places, signed_at: new Date().toISOString() } : null, release_withdrawn_at: null, release_verified_at: null, release_form_path: null });
-        delete sub.release_form;
-        if (fields.release && fields.release_form) { sub.release_form_path = "uploads/" + d.session + "/" + sub.id + "/release-form-" + safeName(fields.release_form); blobs[sub.release_form_path] = URL.createObjectURL(fields.release_form); }
+          { share_ok: !!(files.length && fields.share_ok) });
         d.subs.unshift(sub);
         let i = 0;
         for (const f of ready) {
@@ -331,19 +372,33 @@
         d.media = d.media.filter(m => !mine.includes(m.submission_id));
         d.subs = d.subs.filter(s => s.owner_id !== u.id);
         d.kids = d.kids.filter(k => k.owner_id !== u.id);
+        delete d.consents[u.id]; d.gallery = d.gallery.filter(g => g.ownerId !== u.id);
         d.users = d.users.filter(x => x.id !== u.id);
         d.session = null; save(); fire();
       },
       async sheetUrl(expId) { return "sheets/" + expId + ".pdf"; },
       async mediaUrl(path) { return blobs[path] || null; },
       async removeMedia(path, subId) { delete blobs[path]; const d = load(); d.gallery = (d.gallery || []).filter(g => g.path !== path); save(); },
-      async withdrawRelease(s) {
-        const d = load(); const sub = d.subs.find(x => x.id === s.id); if (sub) sub.release_withdrawn_at = new Date().toISOString();
-        d.gallery = (d.gallery || []).filter(g => g.submissionId !== s.id);
-        for (const m of s.submission_media || []) delete blobs[m.path];
+      async getMyConsent() { const d = load(); return d.consents[d.session] || null; },
+      async submitConsent(signer, places, formFiles) {
+        if (!formFiles.length) throw new Error("Upload a photo or scan of the signed form.");
+        const d = load(); const paths = [];
+        for (const f of formFiles) { const p = "uploads/" + d.session + "/consent/consent-form-" + safeName(f); blobs[p] = URL.createObjectURL(f); paths.push(p); }
+        d.consents[d.session] = { uid: d.session, signer, places, form_paths: paths, signed_at: new Date().toISOString(), verified_at: null, withdrawn_at: null };
         save();
       },
-      async verifyRelease(sid) { const d = load(); const s = d.subs.find(x => x.id === sid); if (s) { s.release_verified_at = new Date().toISOString(); save(); } },
+      async withdrawConsent() {
+        const d = load(); const c = d.consents[d.session]; if (c) c.withdrawn_at = new Date().toISOString();
+        d.gallery = d.gallery.filter(g => g.ownerId !== d.session);
+        const mine = d.subs.filter(s => s.owner_id === d.session).map(s => s.id);
+        d.media.filter(m => mine.includes(m.submission_id)).forEach(m => delete blobs[m.path]);
+        save();
+      },
+      async listConsents() {
+        const d = load();
+        return Object.values(d.consents).map(c => { const u = d.users.find(x => x.id === c.uid); return Object.assign({}, c, { account: u ? u.profile : {} }); });
+      },
+      async verifyConsent(uid) { const d = load(); if (d.consents[uid]) { d.consents[uid].verified_at = new Date().toISOString(); save(); } },
       async deleteSubmissionAsAdmin(sub) { return this.deleteSubmission(sub); },
       async listGallery() { const d = load(); return (d.gallery || []).map(g => Object.assign({}, g, { url: blobs[g.path] || null })).filter(g => g.url); },
       async addToGallery(s, m) { const d = load(); d.gallery = d.gallery || []; d.gallery.unshift({ id: galleryId(s.id, m.path), submissionId: s.id, ownerId: s.owner_id, path: m.path, mime: m.mime, experiment: s.experiment, kidAge: s.kids && s.kids.age_range, added_at: new Date().toISOString() }); save(); },

@@ -25,26 +25,30 @@ This guide is for a COPPA Safe Harbor reviewer (for example PRIVO or kidSAFE) or
 | Consent record (checkbox, consent version, timestamp) | Adult at sign-up | Proof of permission | Firestore `users` | The adult; admins | Until the account is deleted |
 | Child nickname and age range | Adult | Know which ages each experiment works for | Firestore `users/{uid}/kids` | The adult; admins | Until removed or account deleted |
 | Feedback (ratings and written answers) | Adult | Improve the experiments and books | Firestore `submissions` | The adult; admins | Up to 2 years, then deleted |
-| Photos and videos (optional) | Adult uploads | See how the experiments went | Cloud Storage `uploads/{uid}/...` (US-WEST1) | The adult; admins; public only if added to the gallery | Up to 2 years, or sooner if deleted or the release is withdrawn |
-| Photo release (typed name, places, version, timestamp) | Adult | Record of permission to share | Firestore `submissions` | The adult; admins | With the feedback |
-| Hand-signed release form (photo or PDF) | Adult upload or email | Verifiable parental consent before any public sharing | Cloud Storage `uploads/{uid}/{id}/release-form-*` or the support inbox | The adult; admins. Never public | With the feedback |
-| Public gallery entry (file path, experiment, age range) | Admin, after checking the signed form | Show kids doing the experiments | Firestore `gallery` (public read) | Everyone | Until the release is withdrawn or 2 years pass |
+| Photos and videos (optional, consent on file only) | Adult uploads | See how the experiments went | Cloud Storage `uploads/{uid}/{feedbackId}/...` (US-WEST1) | The adult; admins; public only if marked OK to share and added to the gallery | Up to 2 years, or sooner if deleted or consent is withdrawn |
+| Parent consent record (typed name, places, version, signed, checked, and withdrawn times) | Adult | Proof of permission for photos and videos | Firestore `consents/{uid}` | The adult; admins | Until the account is deleted |
+| Hand-signed parent consent form(s) (photo or PDF, one per child for teachers) | Adult upload or email | Verifiable parental consent before any photo or video is accepted | Cloud Storage `uploads/{uid}/consent/consent-form-*` or the support inbox | The adult; admins. Never public | Until the account is deleted |
+| "OK to share" choice per feedback | Adult | Parent decides which uploads may be shared | Firestore `submissions` | The adult; admins | With the feedback |
+| Public gallery entry (file path, experiment, age range) | Admin | Show kids doing the experiments | Firestore `gallery` (public read) | Everyone | Until consent is withdrawn, the upload is deleted, or 2 years pass |
 
 ## Consent flow
 
 1. **Notice before sign-up.** The sign-up page summarizes what's collected, how it's used, and how long it's kept, and links to the full privacy notice.
 2. **Adult-only accounts.** The adult checks "I'm the parent, guardian or teacher, and I give permission for my kids to use this site." The consent version and time are saved.
 3. **Email verification.** Adding kids or sending feedback is blocked by the security rules until the adult verifies their email.
-4. **Photos without faces by default.** The upload area says no names, school logos, or anything showing where they live, and no faces without a release. Admins delete any photo showing a face without a checked release.
-5. **Optional photo release.** To share a child's face, the adult (a) agrees to the release online and types their full name, and (b) sends a hand-signed release form (`sheets/photo-release-form.pdf`) as a photo or scan, by upload or email. This follows the FTC's listed method of a signed consent form returned by electronic scan.
-6. **Admin check.** An admin opens the signed form, confirms it's signed and matches, and clicks "I checked the signed form." The database rules refuse to add anything to the public gallery until that check is recorded.
-7. **Withdrawal.** "Take back photo permission" on My account removes gallery entries and deletes the photos and videos immediately. Social media posts are taken down within 30 days.
+4. **Two levels of feedback.**
+   - **Logged in:** any verified adult can send written feedback (ratings and answers). No photos or videos.
+   - **Parent consent on file:** to upload photos or videos, the adult agrees to the consent terms online, types their full name, and uploads a hand-signed parent consent form (`sheets/parent-consent-form.pdf`) as a photo or scan. Teachers upload one form per child, signed by each child's parent or guardian. This follows the FTC's listed method of a signed consent form returned by electronic scan.
+5. **Admin check.** An admin opens the signed form, confirms it's hand-signed, the name matches, and the children match the account's nicknames, then clicks "I checked the signed form." Until then, the Firestore and Storage rules refuse every photo and video upload from that account.
+6. **Sharing choice.** On each feedback with photos or videos, the adult chooses whether they're OK to share. Only uploads marked OK to share, from accounts with consent on file, can be added to the public gallery (enforced by the rules) or used on social media and in talks.
+7. **Upload rules.** No names, school logos, or anything showing where the family lives.
+8. **Withdrawal.** "Take back photo and video permission" on My account marks the consent withdrawn, removes the account's gallery entries, and deletes every photo and video from the account immediately. The account returns to written feedback only. Social media posts are taken down within 30 days.
 
-**Open question for the reviewer:** whether the sign-up consent plus email verification is sufficient for the non-public feedback, or whether a stronger verifiable parental consent method (for example a verification provider) is needed for all accounts.
+**Open question for the reviewer:** whether the sign-up consent plus email verification is sufficient for written feedback (which holds a child's nickname and age range), and whether the hand-signed form checked by an admin is sufficient for photos and videos, or whether a verification provider is recommended.
 
 ## Parent rights
 
-- **Review:** My account shows every nickname, piece of feedback, photo, video, and release status.
+- **Review:** My account shows every nickname, piece of feedback, photo, video, sharing choice, and the consent status.
 - **Delete:** delete single feedback, a kid's nickname, or the whole account ("Delete my account and everything in it") at any time. Email requests are honored within 30 days.
 - **Refuse further collection:** nothing is collected unless the adult sends it. Photos are always optional.
 
@@ -64,5 +68,5 @@ The privacy notice promises deletion after 2 years. The Admin page shows how man
 ## Still to do
 
 - Add a mailing address and phone number for the operator to `CONTACT_ADDRESS` and `CONTACT_PHONE` in `config.js`. The privacy notice shows them when filled in.
-- Have the privacy notice and release reviewed by the Safe Harbor program or a lawyer before any photo goes public.
+- Have the privacy notice and parent consent form reviewed by the Safe Harbor program or a lawyer before any photo goes public.
 - Decide whether to add a verification provider (for example PRIVO or Kids Web Services) based on the reviewer's advice.

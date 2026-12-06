@@ -2,14 +2,15 @@ rules_version = '2';
 
 // Storage security rules for the Big Questions, Bright Futures Experiment Lab.
 // Paste this whole file into Firebase console > Storage > Rules, then Publish.
-// When it asks to let Storage rules read Firestore (to check who is an admin), click Grant.
+// If it asks to let Storage rules read Firestore (to check admins and consent), click Grant.
 //
 // In plain words:
 // - Each grown-up can only upload into their own folder, and only after verifying their email.
-// - Photos must be under 10 MB (the site shrinks them first) and videos under 50 MB.
-// - A signed release form (photo or PDF, under 10 MB) can be uploaded with a file name starting with release-form-.
+// - Signed parent consent forms (photo or PDF, under 10 MB) go in uploads/{their id}/consent/.
+// - Photos (under 10 MB, shrunk by the site first) and videos (under 50 MB) are only allowed
+//   once that account's consent form is on file: checked by an admin and not taken back.
 // - Only the family who uploaded a file, or an admin, can view or delete it.
-// - Anyone can view a file that an admin added to the public gallery (only possible with a signed photo release).
+// - Anyone can view a photo or video an admin added to the public gallery. Consent forms never can be.
 // - Nothing else in storage can be read or written from the website.
 
 service firebase.storage {
@@ -20,17 +21,30 @@ service firebase.storage {
         && firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid));
     }
 
-    match /uploads/{uid}/{subId}/{fileName} {
+    function consentOk(uid) {
+      return firestore.exists(/databases/(default)/documents/consents/$(uid))
+        && firestore.get(/databases/(default)/documents/consents/$(uid)).data.get('verifiedAt', null) != null
+        && firestore.get(/databases/(default)/documents/consents/$(uid)).data.get('withdrawnAt', null) == null;
+    }
+
+    match /uploads/{uid}/{folder}/{fileName} {
       allow read: if (request.auth != null && (request.auth.uid == uid || isAdmin()))
-        || firestore.exists(/databases/(default)/documents/gallery/$(subId + '_' + fileName));
+        || (folder != 'consent' && firestore.exists(/databases/(default)/documents/gallery/$(folder + '_' + fileName)));
+
       allow create: if request.auth != null
         && request.auth.uid == uid
         && request.auth.token.email_verified == true
         && (
-          (request.resource.contentType.matches('image/.*') && request.resource.size < 10 * 1024 * 1024)
-          || (fileName.matches('release-form-.*') && request.resource.contentType == 'application/pdf' && request.resource.size < 10 * 1024 * 1024)
-          || (request.resource.contentType.matches('video/.*') && request.resource.size < 50 * 1024 * 1024)
+          // Signed consent form
+          (folder == 'consent' && fileName.matches('consent-form-.*')
+            && (request.resource.contentType.matches('image/.*') || request.resource.contentType == 'application/pdf')
+            && request.resource.size < 10 * 1024 * 1024)
+          // Feedback photos and videos, only with consent on file
+          || (folder != 'consent' && consentOk(uid)
+            && ((request.resource.contentType.matches('image/.*') && request.resource.size < 10 * 1024 * 1024)
+              || (request.resource.contentType.matches('video/.*') && request.resource.size < 50 * 1024 * 1024)))
         );
+
       allow update: if false;
       allow delete: if request.auth != null && (request.auth.uid == uid || isAdmin());
     }
