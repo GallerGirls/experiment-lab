@@ -6,7 +6,7 @@ rules_version = '2';
 // In plain words:
 // - Each grown-up can only see and change their own account, kids, and feedback.
 // - Only verified emails can add kids or send feedback.
-// - Admins (Makayla, and Cheyenne if added) can read all feedback and change only its status and notes.
+// - Admins can read all feedback and change only its status and notes.
 // - Admins are listed in the "admins" collection, which can only be edited in the Firebase console.
 
 service cloud.firestore {

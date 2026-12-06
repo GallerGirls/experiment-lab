@@ -8,4 +8,4 @@ The website at **https://lab.gallergirls.com** where kids download the five book
 
 `config.js` holds Firebase web settings. They are meant to be public, and the security rules protect the data. Never commit passwords, service account files, or private keys.
 
-Made by The Galler Girls, Makayla and Cheyenne Galler.
+Made by The Galler Girls.

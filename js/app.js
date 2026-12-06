@@ -409,7 +409,7 @@
         h("p", { class: "hint" }, "Up to " + B.limits.MAX_FILES + " files. Photos are shrunk automatically before they upload. Videos can be up to " + B.limits.MAX_SECONDS + " seconds and " + (CFG.MAX_VIDEO_MB || 50) + " MB."),
         fileInput, fileList),
       h("div", { class: "field" }, h("label", { class: "check" }, h("input", { type: "checkbox", name: "mediaOk" }),
-        h("span", {}, "I'm the grown-up on this account. I checked that my photos and videos follow the reminder above, and I'm OK with Makayla and Cheyenne Galler using this feedback to improve the experiments and books."))),
+        h("span", {}, "I'm the grown-up on this account. I checked that my photos and videos follow the reminder above, and I'm OK with The Galler Girls using this feedback to improve the experiments and books."))),
       h("button", { class: "btn", type: "submit" }, "Send feedback")
     );
     function updateHints() { const e = exp(f.experiment.value); hintBox.replaceChildren(...e.tellUs.map(t => h("li", {}, t))); }
@@ -429,7 +429,7 @@
             media_ok: true
           }, files, (m) => { btn.textContent = m; });
           render(h("div", { class: "narrow form" }, h("h1", {}, "Thank you!"),
-            h("p", {}, "Makayla and Cheyenne read every single one. Your feedback helps make the experiments work for kids everywhere."),
+            h("p", {}, "The Galler Girls read every single one. Your feedback helps make the experiments work for kids everywhere."),
             h("div", { class: "hero-actions" }, h("a", { class: "btn", href: "#/account" }, "See my feedback"), h("a", { class: "btn ghost", href: "#/experiments" }, "Try another experiment"))));
         } catch (e) { err.replaceChildren(errorBox(e.message)); window.scrollTo(0, 0); }
       });
@@ -439,7 +439,7 @@
 
   async function pageAdmin() {
     const user = await requireUser(); if (!user) return;
-    if (!user.profile.is_admin) { render(h("h1", {}, "Admins only"), h("p", {}, "This page is just for Makayla and Cheyenne.")); return; }
+    if (!user.profile.is_admin) { render(h("h1", {}, "Admins only"), h("p", {}, "This page is just for The Galler Girls.")); return; }
     const all = await B.listAllSubmissions();
     const listBox = h("div");
     const fExp = h("select", {}, h("option", { value: "" }, "All experiments"), ...EXPS.map(e => h("option", { value: e.id }, e.lead + ": " + e.title)));
@@ -482,7 +482,7 @@
     const mail = CFG.CONTACT_EMAIL;
     render(h("div", { class: "narrow prose panel" },
       h("h1", {}, "Privacy and parent info"),
-      h("p", {}, "This site is run by two sisters, Makayla and Cheyenne Galler, who write the Big Questions, Bright Futures books. We built it so kids can try our experiments and tell us how to make them better. Here is exactly what we collect, why, who sees it, and how to delete it."),
+      h("p", {}, "This site is run by The Galler Girls, the authors of the Big Questions, Bright Futures books. We built it so kids can try our experiments and tell us how to make them better. Here is exactly what we collect, why, who sees it, and how to delete it."),
       h("h2", {}, "Downloading is anonymous"),
       h("p", {}, "Anyone can download the experiment instructions without an account. We don't ask for anything to download them."),
       h("h2", {}, "Only grown-ups have accounts"),
@@ -494,7 +494,7 @@
         h("li", {}, h("b", {}, "Feedback you choose to send. "), "Ratings, written answers, and any photos or videos you upload, so we can see what worked and fix what didn't. Photos are shrunk before they upload. We ask that nothing shows faces, names, school logos, or anything that shows where you live.")),
       h("p", {}, "We use this only to improve the experiments and the books. We may describe what testers found in general terms, without names. We never sell or share your information, we don't show ads, and we never post photos or videos anywhere. If we ever wanted to share one, we would ask you first, in writing, separately."),
       h("h2", {}, "Who sees it"),
-      h("p", {}, "Only the two of us, Makayla and Cheyenne. You can see your own account and feedback. No other family, teacher, or visitor can see anything you send. Your information is stored securely by Google's Firebase service, which holds it for us and doesn't use it for anything else."),
+      h("p", {}, "Only The Galler Girls, the authors of the books. You can see your own account and feedback. No other family, teacher, or visitor can see anything you send. Your information is stored securely by Google's Firebase service, which holds it for us and doesn't use it for anything else."),
       h("h2", {}, "How to delete it"),
       h("ul", {},
         h("li", {}, "Delete any piece of feedback, with its photos and videos, from My account."),

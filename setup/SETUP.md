@@ -85,10 +85,10 @@ A budget alert warns you. It doesn't stop charges by itself. If you ever get an 
 3. Open **Firestore Database**, then **Data**, and click **Start collection**.
    - Collection ID `admins`, then **Next**.
    - Document ID: paste your User UID.
-   - Add a field named `name`, type **string**, value `Makayla`. Click **Save**.
+   - Add a field named `name`, type **string**, value of your first name. Click **Save**.
 4. Reload the site. An **Admin** link appears at the top.
 
-**For Cheyenne.** In **Authentication**, then **Users**, click **Add user** and enter her email and a password she chooses. Then add another document in `admins` with her User UID. She logs in with that and goes straight to Admin.
+**For a second admin.** In **Authentication**, then **Users**, click **Add user** and enter their email and a password they choose. Then add another document in `admins` with their User UID. They log in with that and goes straight to Admin.
 
 ## Step 10. Test before you share
 
@@ -120,9 +120,9 @@ Everything in this repo is safe to keep in GitHub, including `config.js`, becaus
 - **GoDaddy SMTP Authentication** for support@ is turned off. It isn't needed.
 - **Admins:** listed in Firestore under `admins`, one document per admin, with the person's Authentication User UID as the document ID.
 
-### Adding Cheyenne as an admin
+### Adding another admin
 
-1. Firebase, **Authentication**, **Users**, then **Add user**. Enter her email and a password she chooses.
-2. Copy her new **User UID**.
-3. Firestore, **Data**, open `admins`, then **Add document**. Paste her UID as the Document ID and add a `name` field with value `Cheyenne`.
-4. She logs in at lab.gallergirls.com and clicks **Admin**.
+1. Firebase, **Authentication**, **Users**, then **Add user**. Enter their email and a password they choose.
+2. Copy their new **User UID**.
+3. Firestore, **Data**, open `admins`, then **Add document**. Paste their UID as the Document ID and add a `name` field with their first name.
+4. They log in at lab.gallergirls.com and clicks **Admin**.
