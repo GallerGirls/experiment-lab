@@ -48,6 +48,7 @@
     ];
     if (opts && opts.notMe) buttons.push(h("button", { class: "btn small ghost", type: "button", onclick: () => { set(newStemName()); picker.hidden = true; } }, "Not me, give me my own"));
     sync();
+    if (opts && opts.open) openPicker(opts.open);
     return h("div", {}, h("div", { class: "toolbar", style: { margin: 0 } }, ...buttons), picker);
   }
   const WORKED = [["yes", "Yes!"], ["sort of", "Sort of"], ["no", "Not yet"]];
@@ -102,7 +103,7 @@
     } else {
       items.unshift(h("a", { href: "#/stem-name", class: "stem-badge", title: "Your STEM name. Tap to change it." }, "Hi, " + stemText(getStemName()) + "!"),
         h("button", { class: "linkish not-you", type: "button", title: "Using someone else's device? Get your own STEM name.",
-          onclick: () => { saveStemName(newStemName()); renderNav(); if (location.hash === "#/stem-name") route(); else go("#/stem-name"); } }, "Not you?"));
+          onclick: () => go("#/not-you") }, "Not you?"));
       items.push(h("a", { href: "#/feedback" }, "Send feedback"));
       items.push(h("a", { href: "#/login" }, "Log in"));
       items.push(h("a", { href: "#/join", class: "cta" }, "Join free"));
@@ -209,16 +210,32 @@
     }));
   }
 
-  function pageStemName() {
+  function pageStemName(mode) {
     let stem = getStemName();
     const hello = h("h1", { class: "stem-hello" }, stemText(stem));
     render(h("div", { class: "narrow" }, h("div", { class: "form" },
       h("p", { class: "muted", style: { margin: "0 0 4px" } }, "Your STEM name is"),
       h("div", { class: "stem-card" }, hello,
         h("p", { style: { margin: "0 0 10px" } }, "It's your scientist name on this site. We use it instead of your real name, so we know when feedback comes from you. It stays the same every time you visit on this device."),
-        stemControls(stem, (n) => { stem = n; hello.textContent = stemText(n); renderNav(); }, { notMe: true })),
+        stemControls(stem, (n) => { stem = n; hello.textContent = stemText(n); renderNav(); }, { notMe: true, open: mode === "have" ? "have" : null })),
       h("p", { class: "small muted" }, "Picked a name on another device? Tap I already have a STEM name and choose the same words. Using a shared computer, like at school? Tap Not me so you get your own name."),
       h("div", { class: "hero-actions" }, h("a", { class: "btn", href: "#/feedback" }, "Send feedback"), h("a", { class: "btn ghost", href: "#/experiments" }, "See the experiments")))));
+  }
+
+  function pageNotYou() {
+    const current = getStemName();
+    const back = () => { if (history.length > 1) history.back(); else go("#/"); };
+    render(h("div", { class: "narrow" }, h("div", { class: "form" },
+      h("h1", { class: "stem-hello" }, "Not " + stemText(current) + "?"),
+      h("p", {}, "This device remembers the STEM name " + stemText(current) + ". If that's someone else's name, pick what you'd like to do."),
+      h("div", { class: "photo-choices" },
+        h("button", { class: "photo-choice", type: "button", style: { textAlign: "left" }, onclick: () => { saveStemName(newStemName()); renderNav(); go("#/stem-name"); } },
+          h("span", {}, h("b", {}, "Give me a new name"), h("small", {}, "Get your own STEM name. You can shuffle it or pick your own words next."))),
+        h("button", { class: "photo-choice", type: "button", style: { textAlign: "left" }, onclick: () => { go("#/stem-name/have"); } },
+          h("span", {}, h("b", {}, "I already have a STEM name"), h("small", {}, "You picked one on another device. Choose the same words next."))),
+        h("button", { class: "photo-choice", type: "button", style: { textAlign: "left" }, onclick: back },
+          h("span", {}, h("b", {}, "Oops, that's me"), h("small", {}, "Keep " + stemText(current) + " and go back."))))
+    )));
   }
 
   async function pageGallery() {
@@ -917,7 +934,8 @@
       if (p === "feedback") return pageFeedback(a);
       if (p === "privacy") return pagePrivacy();
       if (p === "gallery") return pageGallery();
-      if (p === "stem-name") return pageStemName();
+      if (p === "stem-name") return pageStemName(a);
+      if (p === "not-you") return pageNotYou();
       if (p === "admin") return pageAdmin();
       pageNotFound();
     } catch (e) {

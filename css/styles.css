@@ -133,6 +133,8 @@ textarea { min-height: 96px; resize: vertical; }
 .stem-picker select { width: auto; flex: 1 1 120px; }
 .photo-choices { display: grid; gap: 10px; }
 .photo-choice { display: flex; gap: 12px; align-items: flex-start; border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; cursor: pointer; font-weight: 400 !important; background: #FFFDF8; }
+button.photo-choice { font: inherit; color: inherit; width: 100%; }
+button.photo-choice:hover { border-color: var(--ink); background: #FFF6D6; }
 .field label.photo-choice { display: flex; margin: 0; }
 .photo-choice input { margin-top: 4px; width: 18px; height: 18px; flex: none; }
 .photo-choice b { display: block; }
