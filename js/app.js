@@ -125,23 +125,20 @@
   }
 
   function pageHome() {
-    const dots = [
-      [EXPS[0], "8%", "6%", "44%"], [EXPS[1], "54%", "2%", "38%"], [EXPS[2], "2%", "52%", "36%"],
-      [EXPS[3], "40%", "40%", "34%"], [EXPS[4], "66%", "58%", "32%"]
-    ];
     render(
       h("section", { class: "hero" },
         h("div", {},
-          h("span", { class: "test-badge" }, "Kid testers wanted"),
-          h("h1", {}, "Try the experiments from the books. Help us make them better."),
-          h("p", { class: "lead" }, "Five kids. Five big questions. Five real experiments you can do at home or in class. Download the free instructions, try one out, and tell us what worked and what flopped. Your photos, videos, and ideas help shape the Big Questions, Bright Futures books."),
+          h("span", { class: "test-badge" }, "Testers wanted"),
+          h("h1", {}, "Real experiments. Real data. Help us get them right."),
+          h("p", { class: "lead" }, "Five big questions from the Big Questions, Bright Futures books, each with a real experiment you can run at home or in class. Download the instructions, run the test, and tell us what worked and what flopped. Your results shape the books."),
           h("div", { class: "hero-actions" },
-            h("a", { class: "btn sun", href: "#/experiments" }, "See the experiments")
+            h("a", { class: "btn sun", href: "#/experiments" }, "See the experiments"),
+            h("a", { class: "btn ghost", href: "#/gallery" }, "Kids in the Lab")
           )
         ),
-        h("div", { class: "hero-art", "aria-hidden": "true" },
-          ...dots.map(([e, l, t, s]) => h("div", { class: "dot", style: { left: l, top: t, width: s, height: s, background: e.color } }, e.lead))
-        )
+        h("div", { class: "hero-art" },
+          ...EXPS.map(e => h("a", { class: "hero-tile", href: "#/experiments/" + e.id, style: { "--c": e.color } },
+            h("small", {}, "Book " + e.book + " · " + e.lead), h("b", {}, e.title))))
       ),
       h("h2", {}, "How it works"),
       h("ol", { class: "steps-3" },
