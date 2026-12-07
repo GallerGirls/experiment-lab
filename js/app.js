@@ -44,11 +44,12 @@
     const buttons = [
       h("button", { class: "btn small sun", type: "button", onclick: () => set(newStemName()) }, "Shuffle"),
       h("button", { class: "btn small ghost", type: "button", onclick: () => openPicker("pick") }, "Pick my own"),
-      h("button", { class: "btn small ghost", type: "button", onclick: () => openPicker("have") }, "I already have a STEM name")
-    ];
+      (opts && opts.hideHave) ? null : h("button", { class: "btn small ghost", type: "button", onclick: () => openPicker("have") }, "I already have a STEM name")
+    ].filter(Boolean);
     if (opts && opts.notMe) buttons.push(h("button", { class: "btn small ghost", type: "button", onclick: () => { set(newStemName()); picker.hidden = true; } }, "Not me, give me my own"));
     sync();
     if (opts && opts.open) openPicker(opts.open);
+    if (opts && opts.pickerOnly) { pickerNote.hidden = true; return h("div", {}, picker); }
     return h("div", {}, h("div", { class: "toolbar", style: { margin: 0 } }, ...buttons), picker);
   }
   const WORKED = [["yes", "Yes!"], ["sort of", "Sort of"], ["no", "Not yet"]];
@@ -101,9 +102,11 @@
       if (user.profile && user.profile.is_admin) items.push(h("a", { href: "#/admin" }, "Admin"));
       items.push(h("button", { class: "linkish", onclick: async () => { await B.signOut(); go("#/"); } }, "Log out"));
     } else {
-      items.unshift(h("a", { href: "#/stem-name", class: "stem-badge", title: "Your STEM name. Tap to change it." }, "Hi, " + stemText(getStemName()) + "!"),
+      const mine = loadStemName();
+      if (mine) items.unshift(h("a", { href: "#/stem-name", class: "stem-badge", title: "Your STEM name. Tap to change it." }, "Hi, " + stemText(mine) + "!"),
         h("button", { class: "linkish not-you", type: "button", title: "Using someone else's device? Get your own STEM name.",
-          onclick: () => go("#/not-you") }, "Not you?"));
+          onclick: () => showWelcome("ask") }, "Not you?"));
+      else items.unshift(h("button", { class: "linkish stem-badge", type: "button", onclick: () => showWelcome("ask") }, "Get your STEM name"));
       items.push(h("a", { href: "#/feedback" }, "Send feedback"));
       items.push(h("a", { href: "#/login" }, "Log in"));
       items.push(h("a", { href: "#/join", class: "cta" }, "Join free"));
@@ -222,20 +225,57 @@
       h("div", { class: "hero-actions" }, h("a", { class: "btn", href: "#/feedback" }, "Send feedback"), h("a", { class: "btn ghost", href: "#/experiments" }, "See the experiments")))));
   }
 
-  function pageNotYou() {
-    const current = getStemName();
-    const back = () => { if (history.length > 1) history.back(); else go("#/"); };
-    render(h("div", { class: "narrow" }, h("div", { class: "form" },
-      h("h1", { class: "stem-hello" }, "Not " + stemText(current) + "?"),
-      h("p", {}, "This device remembers the STEM name " + stemText(current) + ". If that's someone else's name, pick what you'd like to do."),
-      h("div", { class: "photo-choices" },
-        h("button", { class: "photo-choice", type: "button", style: { textAlign: "left" }, onclick: () => { saveStemName(newStemName()); renderNav(); go("#/stem-name"); } },
-          h("span", {}, h("b", {}, "Give me a new name"), h("small", {}, "Get your own STEM name. You can shuffle it or pick your own words next."))),
-        h("button", { class: "photo-choice", type: "button", style: { textAlign: "left" }, onclick: () => { go("#/stem-name/have"); } },
-          h("span", {}, h("b", {}, "I already have a STEM name"), h("small", {}, "You picked one on another device. Choose the same words next."))),
-        h("button", { class: "photo-choice", type: "button", style: { textAlign: "left" }, onclick: back },
-          h("span", {}, h("b", {}, "Oops, that's me"), h("small", {}, "Keep " + stemText(current) + " and go back."))))
-    )));
+  // ---------- welcome / STEM name chooser (shown once per visit to logged-out visitors) ----------
+  const WELCOMED_KEY = "bqbf-welcomed";
+  function welcomedThisVisit() { try { return sessionStorage.getItem(WELCOMED_KEY) === "1"; } catch (e) { return false; } }
+  function markWelcomed() { try { sessionStorage.setItem(WELCOMED_KEY, "1"); } catch (e) { /* not available */ } }
+  function showWelcome(start) {
+    const old = document.getElementById("welcome"); if (old) old.remove();
+    const box = h("div", { class: "welcome-box", role: "dialog", "aria-modal": "true", "aria-labelledby": "welcome-title" });
+    const overlay = h("div", { id: "welcome", class: "welcome" }, box);
+    const close = () => { markWelcomed(); overlay.remove(); renderNav(); };
+    const skip = () => h("button", { class: "welcome-skip", type: "button", onclick: close }, "I'm a grown-up, skip this");
+    const choice = (title, desc, onclick) => h("button", { class: "photo-choice", type: "button", style: { textAlign: "left" }, onclick }, h("span", {}, h("b", {}, title), h("small", {}, desc)));
+    function stateBack(n) {
+      box.replaceChildren(
+        h("h1", { id: "welcome-title", class: "stem-hello" }, "Welcome back, " + stemText(n) + "!"),
+        h("p", {}, "Ready to do some science?"),
+        h("div", { class: "photo-choices" },
+          choice("That's me!", "Let's go.", close),
+          choice("I'm not " + stemText(n), "Someone else used this device. Get your own name.", () => stateAsk())),
+        skip());
+    }
+    function stateAsk() {
+      box.replaceChildren(
+        h("h1", { id: "welcome-title", class: "stem-hello" }, "Hi, scientist! Are you new here?"),
+        h("p", {}, "On this site you use a STEM name instead of your real name. It's how we know which feedback is yours."),
+        h("div", { class: "photo-choices" },
+          choice("Yes, I'm new!", "Give me a STEM name.", () => statePick("new")),
+          choice("No, I already have a STEM name", "I picked one before. Let me choose the same words.", () => statePick("have"))),
+        skip());
+    }
+    function statePick(mode) {
+      let stem = mode === "new" ? newStemName() : (loadStemName() || newStemName());
+      if (mode === "new") saveStemName(stem);
+      const hello = h("h1", { id: "welcome-title", class: "stem-hello" }, mode === "new" ? "You're " + stemText(stem) + "!" : "Find your STEM name");
+      const controls = stemControls(stem, (n) => { stem = n; hello.textContent = (mode === "new" ? "You're " : "You're ") + stemText(n) + "!"; }, { open: mode === "have" ? "have" : null, hideHave: mode === "new", pickerOnly: mode === "have" });
+      box.replaceChildren(hello,
+        h("p", {}, mode === "new" ? "That's your STEM name. Like it? Keep it. Want a different one? Shuffle or pick your own words." : "Choose the same three words and number you picked before."),
+        controls,
+        h("div", { class: "hero-actions", style: { marginTop: "16px" } },
+          h("button", { class: "btn", type: "button", onclick: () => { saveStemName(stem); close(); } }, mode === "new" ? "Let's go!" : "That's me, let's go!"),
+          h("button", { class: "btn ghost", type: "button", onclick: () => stateAsk() }, "Back")));
+    }
+    const saved = loadStemName();
+    if (start === "ask" || !saved) stateAsk(); else stateBack(saved);
+    overlay.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+    document.body.append(overlay);
+    const first = box.querySelector("button"); if (first) first.focus();
+  }
+  async function maybeWelcome() {
+    if (welcomedThisVisit() || document.getElementById("welcome")) return;
+    if (await B.currentUser()) return;
+    showWelcome();
   }
 
   async function pageGallery() {
@@ -935,7 +975,7 @@
       if (p === "privacy") return pagePrivacy();
       if (p === "gallery") return pageGallery();
       if (p === "stem-name") return pageStemName(a);
-      if (p === "not-you") return pageNotYou();
+      if (p === "not-you") { showWelcome("ask"); return pageHome(); }
       if (p === "admin") return pageAdmin();
       pageNotFound();
     } catch (e) {
@@ -945,5 +985,5 @@
   B.onAuthChange(() => renderNav());
   if (B.demo) document.getElementById("demo-banner").hidden = false;
   window.addEventListener("hashchange", route);
-  route();
+  route().then(maybeWelcome);
 })();
