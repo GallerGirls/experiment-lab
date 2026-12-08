@@ -159,3 +159,5 @@ body.white .donors li:last-child{border-bottom:0}
 body.white .tag{background:#F1F2F5;color:#4B5563}
 body.white .fund-main p.badge-joke{font-size:14px;line-height:1.4}
 body.white .fund-main p.preselect{font-size:15px;line-height:1.5;color:#5B3B91}
+.fund-photo video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#E9EDF3}
+.fund-main p.sound-note{font-size:13.5px;color:var(--soft);margin:8px 0 0}
