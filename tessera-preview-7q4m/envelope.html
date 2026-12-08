@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>The Envelope | The Tessera Files</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/caveat@5/500.css">
+<link rel="stylesheet" href="files.css">
+</head>
+<body>
+<div class="fiction"><b>FICTION.</b> This page goes with The Tessera Files, a made-up story. Camp Apogee and everyone here are invented.</div>
+<header class="top"><div class="wrap"><a href="index.html" class="mark">The Tessera Files<small>Book 1 extras</small></a></div></header>
+<main><div class="wrap">
+
+<span class="tag">Play</span>
+<h1>The Envelope</h1>
+<p class="lede">At the airport curb, Mom handed Makayla a plain white envelope. "It's for when you need it."</p>
+<div class="card" style="text-align:center">
+<div id="env" class="env" role="img" aria-label="A sealed white envelope with Makayla written on the front">
+  <div class="env-flap"></div><div class="env-name">Makayla</div><div id="glow" class="env-glow" hidden></div>
+</div>
+<p id="mom" class="mom" aria-live="polite">&nbsp;</p>
+<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+<button class="btn" type="button" id="open">Open it</button>
+<button class="btn ghost" type="button" id="light">Hold it up to the light</button>
+</div>
+<p style="color:var(--soft);font-size:14px;margin-top:18px">Some envelopes open later. Keep reading.</p>
+</div>
+<script>
+(function(){
+  var openLines=["\u201cNot before.\u201d","\u201cYou'll know.\u201d","\u201cMakayla.\u201d","\u201cPut it away.\u201d","\u201cYou belong there. You know that, right?\u201d","Still sealed. Mom is very good at sealing envelopes."];
+  var lightLines=["You can't see a thing.","Still nothing. It's a very thick envelope.","\u201cI'm checking for security purposes.\u201d","\u201cMakayla.\u201d"];
+  var o=0,l=0,mom=document.getElementById("mom"),env=document.getElementById("env"),glow=document.getElementById("glow");
+  function wiggle(){env.classList.remove("shake");void env.offsetWidth;env.classList.add("shake");}
+  document.getElementById("open").onclick=function(){wiggle();mom.textContent=openLines[o%openLines.length];o++;};
+  document.getElementById("light").onclick=function(){glow.hidden=false;setTimeout(function(){glow.hidden=true;},1400);mom.textContent=lightLines[l%lightLines.length];l++;};
+})();
+</script>
+<a class="back" href="index.html">&larr; Back to all Book 1 extras</a>
+</div></main>
+<footer>The Tessera Files by The Galler Girls. A work of fiction. Nothing here is needed to read the book.</footer>
+</body>
+</html>

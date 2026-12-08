@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>How Do I Introduce Myself? | The Tessera Files</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/caveat@5/500.css">
+<link rel="stylesheet" href="files.css">
+</head>
+<body>
+<div class="fiction"><b>FICTION.</b> This page goes with The Tessera Files, a made-up story. Camp Apogee and everyone here are invented.</div>
+<header class="top"><div class="wrap"><a href="index.html" class="mark">The Tessera Files<small>Book 1 extras</small></a></div></header>
+<main><div class="wrap">
+
+<span class="tag">Play</span>
+<h1>How Do I Introduce Myself?</h1>
+<p class="lede">Twenty minutes into the flight, Makayla started practicing. Her lips were moving. The pretzel man noticed.</p>
+<div class="card" style="text-align:center">
+<p class="intro-line" id="line">Press the button to practice.</p>
+<p class="verdict" id="verdict" aria-live="polite">&nbsp;</p>
+<button class="btn" type="button" id="try">Try another one</button>
+<p style="color:var(--soft);font-size:14px;margin-top:16px">How would you introduce yourself on your first day? Say it out loud. Nobody's listening. Probably.</p>
+</div>
+<script>
+(function(){
+  var L=[["Hi, I'm Makayla. I'm from Boulder.", "Fine. Normal."], ["Hi, I'm Makayla, I fly gliders.", "Too much. Sounds like bragging."], ["Hi, I'm Makayla.", "And then just stop talking? Suspicious."], ["Hi, I'm Makayla. I've been to four thousand feet with no engine.", "Way too much. Nobody asked."], ["Hey. Makayla. Boulder. Gliders. Hi.", "Sounds like a robot that's malfunctioning."], ["Hi! I'm Makayla! I'm SO excited to be here!", "Too many exclamation points. Out loud."], ["Hi, I'm Makayla. Do you know where Cabin Seven is?", "Actually useful. Possibly the winner."], ["Hi, I'm Makayla, and I definitely belong here.", "Why would you say that? Now they'll wonder."], ["Hi, I'm Makayla. Have you ever sat behind someone eating pretzels?", "Relatable, but a lot for a first meeting."], ["Hi.", "Short. Mysterious. Maybe too mysterious."]],i=-1;
+  document.getElementById("try").onclick=function(){
+    var n; do{n=Math.floor(Math.random()*L.length);}while(n===i&&L.length>1); i=n;
+    document.getElementById("line").textContent="\u201c"+L[i][0]+"\u201d";
+    document.getElementById("verdict").textContent=L[i][1];
+  };
+})();
+</script>
+<a class="back" href="index.html">&larr; Back to all Book 1 extras</a>
+</div></main>
+<footer>The Tessera Files by The Galler Girls. A work of fiction. Nothing here is needed to read the book.</footer>
+</body>
+</html>

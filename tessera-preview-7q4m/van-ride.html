@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Survive the Van Ride | The Tessera Files</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/caveat@5/500.css">
+<link rel="stylesheet" href="files.css">
+</head>
+<body>
+<div class="fiction"><b>FICTION.</b> This page goes with The Tessera Files, a made-up story. Camp Apogee and everyone here are invented.</div>
+<header class="top"><div class="wrap"><a href="index.html" class="mark">The Tessera Files<small>Book 1 extras</small></a></div></header>
+<main><div class="wrap">
+
+<span class="tag">Mini-game</span>
+<h1>Survive the Van Ride</h1>
+<p class="lede">The kid in the back is playing a phone game with the sound on. Every bloop makes the driver a little more annoyed. Keep tapping Mute before he turns around.</p>
+<div class="card" style="text-align:center">
+<div class="van">
+  <div class="driver" id="driver" aria-hidden="true">&#128566;</div>
+  <div class="meter" style="max-width:420px;margin:10px auto 4px"><i id="annoy" style="background:#C2381B"></i></div>
+  <p style="margin:0;font-size:13px;color:var(--soft)">Driver annoyance</p>
+  <div class="phone" id="phone"><span id="blooptxt">bloop</span></div>
+  <p class="typed" id="clock">Time to camp: 20</p>
+</div>
+<p id="vsay" class="mom" aria-live="polite">&nbsp;</p>
+<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+<button class="btn" type="button" id="start">Start the drive</button>
+<button class="btn ghost" type="button" id="mute" disabled>Mute</button>
+</div>
+<p style="color:var(--soft);font-size:13.5px;margin-top:14px">The real drive is almost two hours. We shortened it.</p>
+</div>
+<script>
+(function(){
+  var ctx=null,timer=null,annoy=0,muted=0,left=20,tick=0,running=false;
+  var bar=document.getElementById("annoy"),drv=document.getElementById("driver"),say=document.getElementById("vsay"),ph=document.getElementById("phone"),clock=document.getElementById("clock"),mute=document.getElementById("mute");
+  function bloop(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();var o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.type="square";o.frequency.setValueAtTime(880,t);o.frequency.exponentialRampToValueAtTime(440,t+0.12);g.gain.setValueAtTime(0.08,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.15);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+0.16);}catch(e){}}
+  function end(win){clearInterval(timer);running=false;mute.disabled=true;document.getElementById("start").textContent="Ride again";
+    if(win){drv.innerHTML="&#128578;";say.textContent="You made it to Camp Apogee. The driver looked back at you and nodded once.";}
+    else{drv.innerHTML="&#128529;";say.textContent="The driver turned around and looked at him. Then he didn't. (Try again.)";}}
+  document.getElementById("start").onclick=function(){
+    annoy=0;muted=0;left=20;tick=0;running=true;mute.disabled=false;say.innerHTML="&nbsp;";drv.innerHTML="&#128566;";
+    clearInterval(timer);
+    timer=setInterval(function(){
+      tick++;
+      if(muted>0){muted--;ph.classList.remove("on");annoy=Math.max(0,annoy-3);}
+      else if(tick%4===0){bloop();ph.classList.add("on");setTimeout(function(){ph.classList.remove("on");},150);annoy+=11;}
+      bar.style.width=Math.min(100,annoy)+"%";
+      if(tick%10===0){left--;clock.textContent="Time to camp: "+left;}
+      if(annoy>=100)end(false);else if(left<=0)end(true);
+    },100);
+  };
+  mute.onclick=function(){if(!running)return;muted=8+Math.floor(Math.random()*10);say.textContent=["Muted. For now.","He turned it back on, didn't he.","Quiet. Beautiful quiet.","The girl across the aisle is still asleep somehow."][Math.floor(Math.random()*4)];};
+})();
+</script>
+<a class="back" href="index.html">&larr; Back to all Book 1 extras</a>
+</div></main>
+<footer>The Tessera Files by The Galler Girls. A work of fiction. Nothing here is needed to read the book.</footer>
+</body>
+</html>
