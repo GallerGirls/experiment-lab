@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Help Makayla Survive the Pretzel Man | The Tessera Files</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/caveat@5/500.css">
+<link rel="stylesheet" href="files.css">
+</head>
+<body>
+<div class="fiction"><b>FICTION.</b> This page goes with The Tessera Files, a made-up story. Camp Apogee and everyone here are invented.</div>
+<header class="top"><div class="wrap"><a href="index.html" class="mark">The Tessera Files<small>Book 1 extras</small></a></div></header>
+<main><div class="wrap">
+
+<span class="tag">Humor</span>
+<h1>Help Makayla Survive the Pretzel Man</h1>
+<p class="lede">Organized by nobody. Benefiting one girl in seat 23C.</p>
+<div class="card">
+<p><b>The situation.</b> Makayla Bennett, 14, is flying alone to El Paso for the first time. She can handle a glider at four thousand feet. She cannot handle the man behind her, who is eating an extremely loud bag of pretzels. When the snack cart came by, he asked for another bag.</p>
+<p><b>What your support does.</b> Absolutely nothing. There is no money here. This button doesn't take any. It just does what the pretzels do.</p>
+<div class="meter" aria-hidden="true"><i></i></div>
+<p style="display:flex;justify-content:space-between;font-weight:600;margin:0"><span>$0 raised</span><span>Goal: silence</span></p>
+<p style="margin:18px 0 6px"><button class="btn" id="donate" type="button">Donate</button></p>
+<p id="result" class="typed" aria-live="polite" style="min-height:1.6em"></p>
+</div>
+<div class="card"><h3 style="margin-top:0">Updates</h3>
+<p class="typed">Update 1. He finished the first bag.</p>
+<p class="typed">Update 2. There is a second bag.</p>
+<p class="typed">Update 3. Makayla is now pretending to read the safety card.</p></div>
+<script>
+(function(){
+  var lines=["That didn't help.","He heard you. He crunched louder.","Still $0. Still crunching.","The flight attendant offered him another bag.","Makayla has turned her music all the way up. It's not enough.","Please stop. You're making it worse."];
+  var n=0, ctx=null;
+  function crunch(){
+    try{
+      ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
+      var t=ctx.currentTime;
+      for(var k=0;k<5;k++){
+        var len=Math.floor(ctx.sampleRate*0.045), buf=ctx.createBuffer(1,len,ctx.sampleRate), d=buf.getChannelData(0);
+        for(var i=0;i<len;i++){d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2);}
+        var s=ctx.createBufferSource(); s.buffer=buf;
+        var f=ctx.createBiquadFilter(); f.type="bandpass"; f.frequency.value=1500+Math.random()*2500; f.Q.value=0.8;
+        var g=ctx.createGain(); g.gain.value=0.5;
+        s.connect(f); f.connect(g); g.connect(ctx.destination);
+        s.start(t+k*0.06+Math.random()*0.03);
+      }
+    }catch(e){}
+  }
+  document.getElementById("donate").addEventListener("click",function(){
+    crunch();
+    document.getElementById("result").textContent="CRUNCH. "+lines[n%lines.length];
+    n++;
+  });
+})();
+</script>
+<a class="back" href="index.html">&larr; Back to all Book 1 extras</a>
+</div></main>
+<footer>The Tessera Files by The Galler Girls. A work of fiction. Nothing here is needed to read the book.</footer>
+</body>
+</html>
