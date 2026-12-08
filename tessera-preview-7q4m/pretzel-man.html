@@ -12,9 +12,9 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/700.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/caveat@5/500.css">
-<link rel="stylesheet" href="files.css?v=50cabe15">
+<link rel="stylesheet" href="files.css?v=7c22d5f5">
 </head>
-<body>
+<body class="white">
 <div class="fiction"><b>FICTION.</b> This page goes with The Tessera Files, a made-up story. Camp Apogee and everyone here are invented.</div>
 <header class="top"><div class="wrap"><a href="index.html" class="mark">The Tessera Files<small>Book 1 extras</small></a></div></header>
 <main><div class="wrap">
@@ -35,7 +35,7 @@
 <g fill="#FFF7E6"><circle cx="30" cy="40" r="3"/><circle cx="60" cy="18" r="3"/><circle cx="110" cy="18" r="3"/><circle cx="140" cy="45" r="3"/><circle cx="45" cy="72" r="3"/><circle cx="125" cy="72" r="3"/><circle cx="85" cy="45" r="3"/></g></g>
 <g font-family="Space Grotesk, sans-serif" font-weight="700" fill="#C2381B"><text x="470" y="250" font-size="40" transform="rotate(-8 470 250)">CRUNCH</text><text x="500" y="300" font-size="26" transform="rotate(6 500 300)">crunch</text><text x="90" y="290" font-size="22" transform="rotate(-10 90 290)">crunch</text></g>
 </svg></div>
-  <div class="org"><span class="av">M</span><b>Makayla Bennett</b><span class="org-loc">Seat 23C, somewhere over New Mexico</span></div>
+  <div class="org"><span class="av av-org">M</span><b>Makayla Bennett</b><span class="org-loc">Seat 23C, somewhere over New Mexico</span></div>
   <p class="badge-joke">&#128737; Crunch protected</p>
   <p class="preselect">Monthly crunching is preselected at checkout. Switch or cancel never.</p>
   <p><b>TLDR:</b> I'm in seat 23C. The man behind me is eating pretzels. Loudly. With his mouth open. Asking for help so I can make it to El Paso with my brain still inside my head.</p>
@@ -48,9 +48,9 @@
   <div class="ring-row"><div class="ring"><span>0%</span></div><div><div class="raised"><b>$0 raised</b> of silence</div><div class="muted" id="count">0 donations</div></div></div>
   <button class="fbtn donate" type="button" id="donate">Donate now</button>
   <button class="fbtn share" type="button" id="share">Share</button>
-  <p id="result" class="result" aria-live="polite"></p>
+  <p id="result" class="result" aria-live="polite" hidden></p>
   <p class="recent"><span class="trend">&#8599;</span> <span id="recent">52 recent crunches</span></p>
-  <ul class="donors"><li><span class="av">M</span><div><b>Mom</b><div class="dn"><b>$0</b> &middot; Recent</div><div class="dnote">Put your earbuds in, sweetie.</div></div></li><li><span class="av">R</span><div><b>Row 24</b><div class="dn"><b>&minus;$4.99</b> &middot; Top crunch</div><div class="dnote">Bought another bag.</div></div></li><li><span class="av">F</span><div><b>Flight attendant</b><div class="dn"><b>$0</b> &middot; <span class="pill">MONTHLY</span></div><div class="dnote">Offered him the snack box.</div></div></li><li><span class="av">G</span><div><b>Gene from the gliderport</b><div class="dn"><b>$0</b> &middot; 43 mins</div><div class="dnote">Posted a picture of a cloud.</div></div></li><li><span class="av">S</span><div><b>The safety card</b><div class="dn"><b>$0</b> &middot; 60 mins</div><div class="dnote">Read 14 times. Still no help.</div></div></li></ul>
+  <ul class="donors"><li><span class="av av-M">M</span><div><b>Mom</b><div class="dn"><b>$0</b> &middot; Recent</div><div class="dnote">Put your earbuds in, sweetie.</div></div></li><li><span class="av av-R">R</span><div><b>Row 24</b><div class="dn"><b>&minus;$4.99</b> &middot; Top crunch</div><div class="dnote">Bought another bag.</div></div></li><li><span class="av av-F">F</span><div><b>Flight attendant</b><div class="dn"><b>$0</b> &middot; <span class="pill">MONTHLY</span></div><div class="dnote">Offered him the snack box.</div></div></li><li><span class="av av-G">G</span><div><b>Gene from the gliderport</b><div class="dn"><b>$0</b> &middot; 43 mins</div><div class="dnote">Posted a picture of a cloud.</div></div></li><li><span class="av av-S">S</span><div><b>The safety card</b><div class="dn"><b>$0</b> &middot; 60 mins</div><div class="dnote">Read 14 times. Still no help.</div></div></li></ul>
   <div class="two"><button class="fbtn small" type="button" id="seeall">See all</button><button class="fbtn small" type="button" id="seetop">&#9734; See top</button></div>
 </aside>
 </div>
@@ -74,14 +74,15 @@
     }catch(e){}
   }
   var res=document.getElementById("result");
+  var _set=function(t){res.hidden=false;res.textContent=t;};
   document.getElementById("donate").onclick=function(){
-    crunch(); res.textContent="CRUNCH. "+lines[n%lines.length]; n++; crunches++;
+    crunch(); _set("CRUNCH. "+lines[n%lines.length]); n++; crunches++;
     document.getElementById("count").textContent=n+(n===1?" donation":" donations")+" (all $0)";
     document.getElementById("recent").textContent=crunches+" recent crunches";
   };
-  document.getElementById("share").onclick=function(){res.textContent="Please don't. She's embarrassed enough.";};
-  document.getElementById("seeall").onclick=function(){res.textContent="That's everyone. Nobody else wanted to get involved.";};
-  document.getElementById("seetop").onclick=function(){res.textContent="Top donor: Row 24. He keeps buying more pretzels.";};
+  document.getElementById("share").onclick=function(){_set("Please don't. She's embarrassed enough.");};
+  document.getElementById("seeall").onclick=function(){_set("That's everyone. Nobody else wanted to get involved.");};
+  document.getElementById("seetop").onclick=function(){_set("Top donor: Row 24. He keeps buying more pretzels.");};
 })();
 </script>
 <a class="back" href="index.html">&larr; Back to all Book 1 extras</a>

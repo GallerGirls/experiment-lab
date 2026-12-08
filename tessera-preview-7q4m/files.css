@@ -127,3 +127,35 @@ ol.steps li{margin:8px 0}
 .pill{background:#FFE1D8;color:#9A2A10;font-size:10.5px;font-weight:700;border-radius:4px;padding:1px 6px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 @media (max-width:760px){.fund{grid-template-columns:1fr}.fund-side{position:static}}
+/* white fundraiser page polish */
+body.white{background:#fff}
+body.white main{padding-top:40px}
+body.white .fund-title{font-size:clamp(30px,4.6vw,46px);letter-spacing:-.01em;margin:6px 0 24px}
+body.white .fund{gap:36px}
+body.white .fund-photo{border-radius:22px;box-shadow:none;border:1px solid #EEF0F3}
+body.white .fund-main p{font-size:17px;line-height:1.7;color:#22252B}
+body.white .org{padding:18px 0;border-bottom:1px solid #EEF0F3;gap:12px}
+body.white .org b{font-size:17px}
+body.white .av{background:#F1F2F5;color:#22252B}
+body.white .av-org{background:#FF5A36;color:#fff}
+body.white .av-M{background:#FFE7E0;color:#B33A1E}
+body.white .av-R{background:#FBEBD5;color:#8A5A12}
+body.white .av-F{background:#E3EEFB;color:#2D5A96}
+body.white .av-G{background:#E5F4E8;color:#2E6B3C}
+body.white .av-S{background:#EFE9FA;color:#5B3B91}
+body.white .badge-joke{background:#E6F6F4;color:#1F6E66;margin-top:18px}
+body.white .preselect{background:#F6F1FD;font-size:15px;padding:12px 16px;margin:14px 0 22px}
+body.white .fund-side{background:#fff;border:1px solid #E7E9EE;border-radius:24px;padding:24px;box-shadow:0 2px 6px rgba(17,24,39,.04),0 18px 40px -24px rgba(17,24,39,.35)}
+body.white .ring{width:68px;height:68px;background:conic-gradient(#FF5A36 0 8deg,#EEF0F3 8deg)}
+body.white .ring span{width:52px;height:52px;background:#fff}
+body.white .raised b{font-size:24px}
+body.white .fbtn{padding:15px;font-size:16.5px}
+body.white .fbtn.donate{box-shadow:0 6px 16px -8px rgba(255,90,54,.8)}
+body.white .fbtn.small{border-color:#D5D8DE}
+body.white .result{background:#FFF6F3;border:1px solid #FFD9CE;border-radius:12px;padding:10px 12px;font-size:14px;color:#7A2E1A}
+body.white .recent{margin:18px 0 6px}
+body.white .donors li{border-bottom:1px solid #F1F2F5;padding:12px 0}
+body.white .donors li:last-child{border-bottom:0}
+body.white .tag{background:#F1F2F5;color:#4B5563}
+body.white .fund-main p.badge-joke{font-size:14px;line-height:1.4}
+body.white .fund-main p.preselect{font-size:15px;line-height:1.5;color:#5B3B91}
