@@ -180,3 +180,7 @@ body.white .tag{box-shadow:0 1px 3px rgba(17,24,39,.08);background:#fff}
 body.white .back{background:#fff;padding:6px 12px;border-radius:10px}
 body.white footer{background:#fff}
 @media (max-width:760px){body.white .fund-main{padding:14px 14px 18px}}
+.lb-cover{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 14px 34px -20px rgba(0,0,0,.6);margin:10px 0 18px}
+.lb-cover img{display:block;width:100%;height:auto}
+.lb-cover .btn{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);box-shadow:0 8px 20px -8px rgba(0,0,0,.6)}
+.lb-cover .btn:active{transform:translateX(-50%) scale(.97)}

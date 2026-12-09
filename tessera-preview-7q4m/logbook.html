@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/700.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/caveat@5/500.css">
-<link rel="stylesheet" href="files.css?v=d1f9d9a2">
+<link rel="stylesheet" href="files.css?v=18f1def1">
 </head>
 <body class="">
 <div class="fiction"><b>FICTION.</b> This page goes with The Tessera Files, a made-up story. Camp Apogee and everyone here are invented.</div>
@@ -22,10 +22,22 @@
 <span class="tag">Character file</span>
 <h1>Makayla's Logbook</h1>
 <p class="lede">Small, blue, a little bent at the corners. Every flight is in here, and every one is signed by her instructor.</p>
+<div class="lb-cover" id="lbCover"><img src="logbook-cover.jpg" alt="Makayla's worn blue glider logbook lying on a wooden table">
+<button class="btn" type="button" id="lbOpen">Open the logbook</button></div>
+<div id="lbPages" hidden>
 <div class="logbook"><h3>Page 1</h3><div class="pg"><table class="log"><tr><th>No.</th><th>Date</th><th>Glider</th><th>Tow to (ft)</th><th>Time</th><th>Remarks</th><th>Instructor</th></tr><tr><td>1</td><td>06/08</td><td>2-33</td><td>2,000</td><td>0:22</td><td class="rem">First flight! Mostly watched. Everything on the ground looks like a toy.</td><td class="sig">T.K.</td></tr><tr><td>2</td><td>06/08</td><td>2-33</td><td>2,000</td><td>0:19</td><td class="rem">Yaw string kept wandering off. More rudder in the turns.</td><td class="sig">T.K.</td></tr><tr><td>3</td><td>06/15</td><td>2-33</td><td>2,000</td><td>0:24</td><td class="rem">Straight and level for a whole minute. Felt like an hour.</td><td class="sig">T.K.</td></tr><tr><td>4</td><td>06/15</td><td>2-33</td><td>2,000</td><td>0:18</td><td class="rem">On tow I keep drifting high. Watch the towplane, not the ground.</td><td class="sig">T.K.</td></tr><tr><td>5</td><td>06/22</td><td>2-33</td><td>2,000</td><td>0:21</td><td class="rem">Spoilers on final. Too much, then not enough. Then okay.</td><td class="sig">T.K.</td></tr><tr><td>6</td><td>06/22</td><td>2-33</td><td>2,000</td><td>0:17</td><td class="rem">First landing with my hands on the stick the whole way down.</td><td class="sig">T.K.</td></tr></table></div></div>
 <p class="small" style="color:var(--soft);font-size:14px;text-align:center">Pages 2 to 5 not shown.</p>
 <div class="logbook"><h3>Page 6</h3><div class="pg"><table class="log"><tr><th>No.</th><th>Date</th><th>Glider</th><th>Tow to (ft)</th><th>Time</th><th>Remarks</th><th>Instructor</th></tr><tr><td>30</td><td>05/03</td><td>2-33</td><td>2,000</td><td>0:20</td><td class="rem">Slack in the rope on tow. Fixed it slowly instead of fast. Slow was right.</td><td class="sig">T.K.</td></tr><tr><td>31</td><td>05/03</td><td>2-33</td><td>200</td><td>0:05</td><td class="rem">Practice rope break at 200 ft. Turned back and landed. Hands shaking after, not during.</td><td class="sig">T.K.</td></tr><tr><td>32</td><td>05/10</td><td>2-33</td><td>3,000</td><td>0:23</td><td class="rem">Stalls. The wing quits, the nose drops. Let it fly again.</td><td class="sig">T.K.</td></tr><tr><td>33</td><td>05/10</td><td>2-33</td><td>2,000</td><td>0:19</td><td class="rem">Boxed the wake. Smaller box than last time.</td><td class="sig">T.K.</td></tr><tr><td>34</td><td>05/17</td><td>2-33</td><td>2,000</td><td>0:22</td><td class="rem">Crosswind landing. Crabbed, then slipped. Didn't overthink it.</td><td class="sig">T.K.</td></tr><tr><td>35</td><td>05/24</td><td>2-33</td><td>2,000</td><td>0:25</td><td class="rem">Wind picked up on final and I fixed it before he said anything. Ready? Almost. So, what did we learn?</td><td class="sig">T.K.</td></tr></table>
 <div class="totals"><span>Total flights: 35</span><span>Solo: 0</span><span>Signed: 35 of 35</span></div></div></div>
+<p style="text-align:center;margin-top:18px"><button class="btn ghost" type="button" id="lbClose">Close the logbook</button></p>
+</div>
+<script>
+(function(){
+  var c=document.getElementById("lbCover"),p=document.getElementById("lbPages");
+  document.getElementById("lbOpen").onclick=function(){c.hidden=true;p.hidden=false;p.scrollIntoView({behavior:"smooth",block:"start"});};
+  document.getElementById("lbClose").onclick=function(){p.hidden=true;c.hidden=false;c.scrollIntoView({behavior:"smooth",block:"start"});};
+})();
+</script>
 <a class="back" href="index.html">&larr; Back to all Book 1 extras</a>
 </div></main>
 <footer>The Tessera Files by The Galler Girls. A work of fiction. Nothing here is needed to read the book.</footer>
