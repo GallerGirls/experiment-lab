@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/700.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/caveat@5/500.css">
-<link rel="stylesheet" href="files.css?v=18f1def1">
+<link rel="stylesheet" href="files.css?v=5aca117e">
 </head>
 <body class="">
 <div class="fiction"><b>FICTION.</b> This page goes with The Tessera Files, a made-up story. Camp Apogee and everyone here are invented.</div>
@@ -22,8 +22,8 @@
 <span class="tag">Character file</span>
 <h1>Makayla's Logbook</h1>
 <p class="lede">Small, blue, a little bent at the corners. Every flight is in here, and every one is signed by her instructor.</p>
-<div class="lb-cover" id="lbCover"><img src="logbook-cover.jpg" alt="Makayla's worn blue glider logbook lying on a wooden table">
-<button class="btn" type="button" id="lbOpen">Open the logbook</button></div>
+<div class="lb-cover" id="lbCover"><video id="lbVid" src="logbook-open.mp4" poster="logbook-open-poster.jpg" playsinline preload="auto" aria-label="Makayla's worn blue glider logbook opening"></video>
+<button class="btn" type="button" id="lbOpen">Open the logbook</button><button class="lb-skip" type="button" id="lbSkip" hidden>Skip</button></div>
 <div id="lbPages" hidden>
 <div class="logbook"><h3>Page 1</h3><div class="pg"><table class="log"><tr><th>No.</th><th>Date</th><th>Glider</th><th>Tow to (ft)</th><th>Time</th><th>Remarks</th><th>Instructor</th></tr><tr><td>1</td><td>06/08</td><td>2-33</td><td>2,000</td><td>0:22</td><td class="rem">First flight! Mostly watched. Everything on the ground looks like a toy.</td><td class="sig">T.K.</td></tr><tr><td>2</td><td>06/08</td><td>2-33</td><td>2,000</td><td>0:19</td><td class="rem">Yaw string kept wandering off. More rudder in the turns.</td><td class="sig">T.K.</td></tr><tr><td>3</td><td>06/15</td><td>2-33</td><td>2,000</td><td>0:24</td><td class="rem">Straight and level for a whole minute. Felt like an hour.</td><td class="sig">T.K.</td></tr><tr><td>4</td><td>06/15</td><td>2-33</td><td>2,000</td><td>0:18</td><td class="rem">On tow I keep drifting high. Watch the towplane, not the ground.</td><td class="sig">T.K.</td></tr><tr><td>5</td><td>06/22</td><td>2-33</td><td>2,000</td><td>0:21</td><td class="rem">Spoilers on final. Too much, then not enough. Then okay.</td><td class="sig">T.K.</td></tr><tr><td>6</td><td>06/22</td><td>2-33</td><td>2,000</td><td>0:17</td><td class="rem">First landing with my hands on the stick the whole way down.</td><td class="sig">T.K.</td></tr></table></div></div>
 <p class="small" style="color:var(--soft);font-size:14px;text-align:center">Pages 2 to 5 not shown.</p>
@@ -33,9 +33,13 @@
 </div>
 <script>
 (function(){
-  var c=document.getElementById("lbCover"),p=document.getElementById("lbPages");
-  document.getElementById("lbOpen").onclick=function(){c.hidden=true;p.hidden=false;p.scrollIntoView({behavior:"smooth",block:"start"});};
-  document.getElementById("lbClose").onclick=function(){p.hidden=true;c.hidden=false;c.scrollIntoView({behavior:"smooth",block:"start"});};
+  var c=document.getElementById("lbCover"),p=document.getElementById("lbPages"),v=document.getElementById("lbVid"),ob=document.getElementById("lbOpen"),sk=document.getElementById("lbSkip"),shown=false;
+  function reveal(){if(shown)return;shown=true;try{v.pause();}catch(e){}c.hidden=true;p.hidden=false;p.scrollIntoView({behavior:"smooth",block:"start"});}
+  ob.onclick=function(){shown=false;ob.hidden=true;sk.hidden=false;try{v.currentTime=0;var pr=v.play();if(pr&&pr.catch)pr.catch(reveal);}catch(e){reveal();}};
+  v.addEventListener("ended",function(){setTimeout(reveal,400);});
+  v.addEventListener("error",reveal);
+  sk.onclick=reveal;
+  document.getElementById("lbClose").onclick=function(){p.hidden=true;c.hidden=false;ob.hidden=false;sk.hidden=true;try{v.pause();v.currentTime=0;}catch(e){}c.scrollIntoView({behavior:"smooth",block:"start"});};
 })();
 </script>
 <a class="back" href="index.html">&larr; Back to all Book 1 extras</a>

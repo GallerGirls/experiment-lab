@@ -184,3 +184,8 @@ body.white footer{background:#fff}
 .lb-cover img{display:block;width:100%;height:auto}
 .lb-cover .btn{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);box-shadow:0 8px 20px -8px rgba(0,0,0,.6)}
 .lb-cover .btn:active{transform:translateX(-50%) scale(.97)}
+.lb-cover{background:#fff}
+.lb-cover video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#fff}
+.lb-skip{position:absolute;right:14px;bottom:14px;background:rgba(20,23,31,.75);color:#fff;border:0;border-radius:999px;padding:7px 14px;font:600 13px "Inter",sans-serif;cursor:pointer}
+.lb-cover{padding-bottom:70px}
+.lb-cover .btn{bottom:16px}
