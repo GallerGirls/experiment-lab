@@ -204,7 +204,7 @@ table.mylog td:nth-child(2),table.mylog td:nth-child(3){width:110px}
 .learned textarea{display:block;width:100%;margin-top:6px;font:20px "Caveat","Comic Sans MS",cursive;color:#1B2E5C;border:1px solid #CBD5E8;border-radius:8px;padding:8px 10px;resize:vertical}
 .small-note{font-size:13px;color:var(--soft)}
 @media print{body:has(#task) .lb-cover,body:has(#task) #lbPages,body:has(#task) .task .btn,body:has(#task) .small-note{display:none!important}.task{box-shadow:none;border:0}}
-.lb-cover video{aspect-ratio:1000/650}
+.lb-cover video{aspect-ratio:1020/650}
 .lb-cover{padding-bottom:0;display:flex;flex-direction:column;align-items:center}
 .lb-cover .btn{position:static;transform:none;margin:4px 0 18px}
 .lb-cover .btn:active{transform:scale(.97)}
