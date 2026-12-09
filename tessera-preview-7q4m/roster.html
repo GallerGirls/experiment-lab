@@ -90,7 +90,7 @@
       tileEls.forEach(function(t){t.classList.add("used");});
       slotEls.forEach(function(s){s.textContent="";s.classList.remove("full");});
       letters.forEach(function(ch,i){setTimeout(function(){slotEls[i].textContent=ch;slotEls[i].classList.add("full","scrpop");},90*i);});
-      setTimeout(function(){row.classList.add("revealed");clue.textContent=d[1];hint.disabled=true;tiles.innerHTML="";msg.textContent=idx===0?"There she is. Cabin Seven. Aquila.":"Unscrambled! Checked in.";gaveUp[idx]=1;upd();},90*letters.length+150);
+      setTimeout(function(){row.classList.add("revealed");clue.textContent=d[1];hint.disabled=true;tiles.innerHTML="";msg.textContent=idx===0?"There she is. Cabin Seven. Aquila.":"Unscrambled! Checked in.";gaveUp[idx]=1;upd();if(idx===0)setTimeout(openFound,400);},90*letters.length+150);
     };
     build(scramble(letters));
   });
