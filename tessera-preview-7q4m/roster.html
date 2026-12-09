@@ -29,7 +29,7 @@
 </div></div>
 <script>
 (function(){
-  var DATA=[["MAKAYLA BENNETT", "From Boulder, Colorado."], ["MATEO VEGA", "From near Phoenix, Arizona."], ["PRIYA SHAH", "From Moore, Oklahoma."], ["ERIN CARTER", "From Beaufort, North Carolina."], ["DEE AMOS", "From Fresno, California."], ["JAVI FUENTES", "From Laredo, Texas."], ["SADIE HOLT", "From Bangor, Maine."], ["BEN MORALES", "From Albuquerque, New Mexico."], ["GRACE ODUYA", "From Columbus, Ohio."], ["NORA PIKE", "From Duluth, Minnesota."]];
+  var DATA=[["MAKAYLA BENNETT", "From Boulder, Colorado."], ["MATEO VEGA", "From near Phoenix, Arizona."], ["PRIYA MEHTA", "From Moore, Oklahoma."], ["ERIN CARTER", "From Beaufort, North Carolina."], ["DEE AMOS", "From Fresno, California."], ["JAVI FUENTES", "From Laredo, Texas."], ["SADIE HOLT", "From Bangor, Maine."], ["BEN MORALES", "From Albuquerque, New Mexico."], ["GRACE ODUYA", "From Columbus, Ohio."], ["NORA PIKE", "From Duluth, Minnesota."]];
   var list=document.getElementById("scrList"),score=document.getElementById("scrScore"),solved={},gaveUp={};
   function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
   function scramble(letters){var s,tries=0;do{s=shuffle(letters);tries++;}while(s.join("")===letters.join("")&&tries<20);return s;}
