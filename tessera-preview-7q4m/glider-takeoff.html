@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/700.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/caveat@5/500.css">
-<link rel="stylesheet" href="files.css?v=302fc0ab">
+<link rel="stylesheet" href="files.css?v=074ef56c">
 </head>
 <body class="">
 <div class="fiction"><b>FICTION.</b> This page goes with The Tessera Files, a made-up story. Camp Apogee and everyone here are invented.</div>
@@ -54,40 +54,189 @@
 <li><b>Release!</b> At the planned height, the glider pilot pulls a knob that lets go of the rope. The glider turns right and the towplane turns left, so they split apart safely. Now the glider is on its own, riding the air.</li>
 </ol>
 <p style="color:var(--soft);font-size:14.5px">Every glider club briefs its pilots on its own tow procedures. This is the basic idea, not flight instruction.</p></div>
-<div class="card task" id="wingrunner">
+<div class="card task" id="thermal">
 <span class="tag">Your turn</span>
-<h2 style="margin:6px 0 4px">Be the Wing Runner</h2>
-<p>Makayla spent her Saturdays at the gliderport running wings. Now it's your job. The glider is sitting on one wingtip. Lift it level, then keep it level while the towplane pulls you down the runway. Gusts of wind will try to tip it. If a wingtip touches the ground, the takeoff stops.</p>
-<p class="small-note" style="margin-top:0">Controls: hold the buttons, or use the left and right arrow keys.</p>
-<div class="wr-stage">
-<svg viewBox="0 0 600 300" id="wrSvg" role="img" aria-label="Rear view of a glider on the runway with a wing runner holding the right wingtip">
-  <defs><linearGradient id="wrSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9CCBF2"/><stop offset="1" stop-color="#DCEEFB"/></linearGradient></defs>
-  <rect width="600" height="300" fill="url(#wrSky)"/>
-  <path d="M0 210 L80 170 L150 195 L230 150 L320 200 L400 160 L480 190 L600 150 L600 240 L0 240z" fill="#B9C7A6" opacity=".7"/>
-  <rect y="240" width="600" height="60" fill="#8DB36A"/>
-  <path d="M260 300 L290 240 L310 240 L340 300z" fill="#7A7F86" opacity=".55"/>
-  <g id="wrTow"><rect x="286" y="186" width="28" height="8" rx="4" fill="#FF5A36" stroke="#14171F" stroke-width="2"/><rect x="297" y="178" width="6" height="10" fill="#FF5A36" stroke="#14171F" stroke-width="2"/><line id="wrRope" x1="300" y1="194" x2="300" y2="205" stroke="#14171F" stroke-width="1.5"/></g>
-  <g id="wrGlider">
-    <g id="wrWing">
-      <rect x="80" y="196" width="440" height="10" rx="5" fill="#fff" stroke="#14171F" stroke-width="2.5"/>
-    </g>
-    <rect x="292" y="150" width="16" height="44" rx="6" fill="#fff" stroke="#14171F" stroke-width="2.5"/>
-    <circle cx="300" cy="206" r="22" fill="#fff" stroke="#14171F" stroke-width="2.5"/>
-    <circle cx="300" cy="234" r="7" fill="#333"/>
-  </g>
-  <line id="wrArm" stroke="#14171F" stroke-width="3.5" stroke-linecap="round"/><g id="wrPerson"><circle cx="0" cy="0" r="8" fill="#FF5A36"/><line x1="0" y1="8" x2="0" y2="34" stroke="#14171F" stroke-width="3.5" stroke-linecap="round"/><line x1="0" y1="34" x2="-7" y2="52" stroke="#14171F" stroke-width="3.5" stroke-linecap="round"/><line x1="0" y1="34" x2="7" y2="52" stroke="#14171F" stroke-width="3.5" stroke-linecap="round"/></g>
-  <g id="wrGust" opacity="0"><path d="M30 120 h60 m-20 -10 l20 10 l-20 10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 145 h45" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g>
-  <text id="wrMsg" x="300" y="60" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="26" font-weight="700" fill="#14171F"></text>
-</svg>
-<div class="wr-hud"><span>Speed</span><div class="meter"><i id="wrSpeed"></i></div><span id="wrLevel">Level: 0°</span></div>
+<h2 style="margin:6px 0 4px">Catch the Thermal</h2>
+<p>The rope just released at 2,000 feet. You're on your own now, flying a glider with no engine. Your job is to stay up as long as you can by finding <b>thermals</b>, bubbles of warm air rising off the sunny ground. Then bring it home and land on the runway.</p>
+<ul class="th-tips">
+<li><b>Look for clues.</b> Hawks circle in rising air, and fresh, puffy clouds sit on top of thermals. Gray, ragged clouds are falling apart, so their lift is weak.</li>
+<li><b>Hold Circle</b> inside rising air to spiral up. Let go to fly on to the next one.</li>
+<li><b>Don't fly too slow.</b> If the speed drops too low, the wing stalls and the glider drops. Push the nose down to fix it, just like Makayla learned.</li>
+<li><b>Below 500 feet,</b> a runway appears. Line up and land on it.</li>
+</ul>
+<div class="th-stage"><canvas id="thC" width="720" height="380" aria-label="Side view of a glider flying over fields, with clouds and hawks marking rising air"></canvas>
+<div class="th-over" id="thOver"><button class="btn" type="button" id="thGo">Start flying</button></div></div>
+<div class="th-hud">
+<span>Altitude <b id="thAlt">2,000 ft</b></span>
+<span>Speed <b id="thSpd">48 kt</b></span>
+<span>Climb <b id="thVar">0.0</b></span>
+<span>Distance <b id="thDist">0.0 mi</b></span>
+<button type="button" class="th-snd" id="thSnd" aria-pressed="true">Vario sound: on</button>
 </div>
-<div class="wr-ctrl">
-<button class="btn ghost wr-b" type="button" id="wrL">&#8598; Raise left wing</button>
-<button class="btn" type="button" id="wrGo">Start the takeoff</button>
-<button class="btn ghost wr-b" type="button" id="wrR">Raise right wing &#8599;</button>
+<div class="th-ctrl">
+<button class="btn ghost th-b" type="button" id="thDn">Nose down<small>faster</small></button>
+<button class="btn th-b th-circle" type="button" id="thCi">Circle<small>hold to climb</small></button>
+<button class="btn ghost th-b" type="button" id="thUp">Nose up<small>slower</small></button>
 </div>
-<p id="wrSay" class="mom" aria-live="polite" style="text-align:center">&nbsp;</p>
+<p class="small-note" style="text-align:center">Keyboard: hold Space to circle, Up and Down arrows to change speed.</p>
+<div id="thResult" aria-live="polite"></div>
 </div>
+<script>
+(function(){
+  var cv=document.getElementById("thC"),g=cv.getContext("2d"),W=720,H=380,GROUND=342,PX=0.062,TF=10,GX=210;
+  var el=function(id){return document.getElementById(id);};
+  var over=el("thOver"),go=el("thGo"),res=el("thResult");
+  var st=null,raf=0,last=0,keys={up:0,dn:0,ci:0},snd=true,ctx=null,beepT=0;
+  function rnd(a,b){return a+Math.random()*(b-a);}
+  function newState(){
+    var s={x:0,h:2000,v:48,t:0,stall:0,stalls:0,circling:false,therm:[],sinkz:[],nx:520,runway:null,maxH:2000,used:0,cur:-1,curStart:0,msg:"",msgT:0,done:false,ang:0};
+    gen(s); return s;
+  }
+  function gen(s){
+    while(s.nx<s.x+2200){
+      var w=rnd(200,300),dec=Math.random()<0.25;
+      s.therm.push({x0:s.nx,w:w,str:dec?rnd(1.5,3):rnd(7.5,12),dec:dec,hawk:rnd(1300,3600),hp:rnd(0,6.28),devil:!dec&&Math.random()<0.35,id:s.therm.length});
+      var gap=rnd(380,720);
+      if(Math.random()<0.6)s.sinkz.push({x0:s.nx+w+gap*0.2,w:gap*0.6,s:rnd(1.2,3.2)});
+      s.nx+=w+gap;
+    }
+  }
+  function thermAt(s,x){for(var i=0;i<s.therm.length;i++){var t=s.therm[i];if(x>=t.x0&&x<=t.x0+t.w)return t;}return null;}
+  function liftAt(s,x,h){
+    if(s.runway&&x>s.runway.x0-700)return -0.4;
+    var t=thermAt(s,x);
+    if(t){var mid=t.x0+t.w/2,edge=1-Math.pow(Math.abs(x-mid)/(t.w/2),2);var fade=Math.max(0.15,1-s.t/170);var L=t.str*fade*(0.45+0.55*edge)*(s.circling?1:0.35);if(h>4200)L*=Math.max(0,(4500-h)/300);if(h<200)L*=0.5;return L;}
+    for(var j=0;j<s.sinkz.length;j++){var z=s.sinkz[j];if(x>=z.x0&&x<=z.x0+z.w)return -z.s;}
+    return -0.4;
+  }
+  function say(s,m,d){s.msg=m;s.msgT=d||2.2;}
+  function beep(climb){
+    if(!snd)return;
+    try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();var o=ctx.createOscillator(),gg=ctx.createGain(),t=ctx.currentTime;o.type="sine";o.frequency.value=520+climb*55;gg.gain.setValueAtTime(0.06,t);gg.gain.exponentialRampToValueAtTime(0.001,t+0.09);o.connect(gg);gg.connect(ctx.destination);o.start(t);o.stop(t+0.1);}catch(e){}
+  }
+  function step(s,dt){
+    s.t+=dt;
+    var pitch=keys.up?1:(keys.dn?-1:0);
+    s.circling=!!keys.ci&&s.stall<=0;
+    if(s.stall>0){s.stall-=dt;s.v+=(50-s.v)*3*dt;s.h-=170*dt;}
+    else{
+      if(pitch>0)s.v-=13*dt;else if(pitch<0)s.v+=15*dt;else s.v+=(48-s.v)*0.35*dt;
+      s.v=Math.max(30,Math.min(85,s.v));
+      if(s.v<36){s.stall=1.1;s.stalls++;say(s,"Stall! Nose down, let it fly.",2.4);}
+    }
+    var sink=2.2+Math.pow((s.v-45)/12,2)*1.6+(s.circling?1.2:0);
+    var L=liftAt(s,s.x,s.h),climb=L-sink;
+    if(s.stall<=0)s.h+=climb*TF*dt;
+    s.h=Math.min(s.h,4500);
+    s.x+=s.circling?s.v*0.12*dt:s.v*2.2*dt;
+    s.climb=climb;
+    s.maxH=Math.max(s.maxH,s.h);
+    var t=thermAt(s,s.x),tid=t?t.id:-1;
+    if(tid!==s.cur){if(s.cur>=0&&s.h-s.curStart>=100)s.used++;s.cur=tid;s.curStart=s.h;}
+    else if(tid>=0&&s.h<s.curStart)s.curStart=s.h;
+    if(tid>=0&&!t.dec&&s.circling&&!s.saidThermal){s.saidThermal=true;say(s,"Thermal! Keep circling.",1.8);}
+    if(tid<0)s.saidThermal=false;
+    var ang=s.stall>0?0.5:((s.v-48)*0.012-(climb>0?0.04:0));s.ang+=(ang-s.ang)*Math.min(1,6*dt);
+    if(s.h<500&&!s.runway){var sk0=2.2+Math.pow((s.v-45)/12,2)*1.6+0.4;var dist=s.h/(sk0*TF)*s.v*2.2;s.runway={x0:s.x+Math.max(200,dist*0.8-200),w:520};say(s,"Low! Line up with the runway ahead.",3);}
+    if(!s.saidFade&&s.t>110){s.saidFade=true;say(s,"The sun is getting low. Thermals are fading.",3);}
+    if(s.msgT>0)s.msgT-=dt;
+    beepT-=dt;if(climb>0.5&&beepT<=0){beep(climb);beepT=Math.max(0.12,0.5-climb*0.035);}
+    gen(s);
+    if(s.h<=0){s.h=0;finish(s);}
+  }
+  function finish(s){
+    s.done=true;cancelAnimationFrame(raf);
+    if(s.cur>=0&&s.h-s.curStart>=100)s.used++;
+    var on=s.runway&&s.x>=s.runway.x0&&s.x<=s.runway.x0+s.runway.w;
+    var smooth=on&&s.v<62&&s.stall<=0;
+    var landing=smooth?"Smooth landing on the runway!":(on?"On the runway, but a little hard. Slow down before touchdown.":"Landed in a farmer's field. Glider pilots call that “landing out.” The crew will come get you with a trailer.");
+    var mins=Math.floor(s.t*TF/60),secs=Math.round((s.t*TF)%60);
+    var miles=(s.x*4/5280).toFixed(1);
+    var lesson;
+    if(s.stalls>0)lesson="When the wing stalls, push forward. Don't pull back. It feels wrong, but it works.";
+    else if(s.used===0)lesson="Circle where the hawks circle. Fresh, puffy clouds mark the best rising air.";
+    else if(!smooth)lesson="Save a little height for the landing, and keep your speed steady on the way down.";
+    else lesson="Climb in the strong thermals, skip the ragged clouds, and always leave enough height to get home.";
+    over.hidden=false;go.textContent="Fly again";
+    res.innerHTML="";
+    var box=document.createElement("div");box.className="th-res";
+    var rows=[["Flight time",mins+" min "+secs+" sec"],["Distance",miles+" miles"],["Highest altitude",Math.round(s.maxH).toLocaleString()+" ft"],["Thermals caught",String(s.used)],["Stalls",String(s.stalls)],["Landing",landing]];
+    var h3=document.createElement("h3");h3.textContent="Flight log";box.appendChild(h3);
+    var tb=document.createElement("table");tb.className="log";rows.forEach(function(r){var tr=document.createElement("tr");var a=document.createElement("td");a.textContent=r[0];var b=document.createElement("td");b.textContent=r[1];tr.appendChild(a);tr.appendChild(b);tb.appendChild(tr);});box.appendChild(tb);
+    var p=document.createElement("p");p.className="th-lesson";p.textContent="So, what did we learn? "+lesson;box.appendChild(p);
+    res.appendChild(box);
+  }
+  // ---------- drawing ----------
+  function yOf(h){return GROUND-h*PX;}
+  function cloud(x,y,sc,dec){
+    g.save();g.translate(x,y);g.scale(sc,sc);g.fillStyle=dec?"rgba(190,196,205,.85)":"#fff";g.strokeStyle=dec?"rgba(120,128,140,.6)":"rgba(60,90,130,.35)";g.lineWidth=2;
+    g.beginPath();
+    if(dec){g.ellipse(-30,0,26,9,0,0,7);g.ellipse(8,-3,30,8,0,0,7);g.ellipse(40,2,18,6,0,0,7);}
+    else{g.arc(-34,4,20,0,7);g.arc(-8,-10,28,0,7);g.arc(24,-4,24,0,7);g.arc(46,6,16,0,7);g.rect(-50,4,110,18);}
+    g.fill();g.restore();
+  }
+  function hawk(x,y,t){var flap=Math.sin(t*6)*4;g.strokeStyle="#4A3A2A";g.lineWidth=3;x=x;g.lineCap="round";g.beginPath();g.moveTo(x-14,y-3-flap);g.quadraticCurveTo(x-6,y-6,x,y);g.quadraticCurveTo(x+6,y-6,x+14,y-3-flap);g.stroke();}
+  function glider(s){
+    var y=yOf(s.h)-6;g.save();g.translate(GX,y);g.scale(1.7,1.7);
+    if(s.circling){var b=Math.sin(s.t*4);g.scale(1,0.75+0.25*Math.abs(Math.cos(s.t*4)));g.rotate(s.ang+b*0.08);}else g.rotate(s.ang);
+    g.lineJoin="round";g.lineWidth=2;g.strokeStyle="#14171F";g.fillStyle="#fff";
+    g.beginPath();g.moveTo(-34,-2);g.quadraticCurveTo(-10,-7,16,-4);g.quadraticCurveTo(26,-2,26,1);g.quadraticCurveTo(14,4,-10,2);g.lineTo(-34,1);g.closePath();g.fill();g.stroke();
+    g.fillStyle="#9FD0F5";g.beginPath();g.ellipse(13,-4,7,3,-0.15,0,7);g.fill();g.stroke();
+    g.fillStyle="#fff";g.beginPath();g.moveTo(-31,-1);g.lineTo(-36,-15);g.lineTo(-29,-15);g.lineTo(-25,-1);g.closePath();g.fill();g.stroke();
+    g.beginPath();g.moveTo(-40,-15);g.lineTo(-24,-15);g.stroke();
+    g.fillStyle="#FF5A36";g.beginPath();g.ellipse(0,0,18,2.6,0,0,7);g.fill();g.stroke();
+    g.restore();
+  }
+  function draw(s){
+    var sky=g.createLinearGradient(0,0,0,GROUND);sky.addColorStop(0,"#7DB8EC");sky.addColorStop(1,"#D8ECFA");g.fillStyle=sky;g.fillRect(0,0,W,H);
+    var cam=s.x-GX;
+    g.fillStyle="#B7C6CF";g.beginPath();g.moveTo(0,GROUND);for(var i=-1;i<12;i++){var bx=i*90-((cam*0.15)%90);g.lineTo(bx,GROUND-40-((i*37+Math.floor(cam*0.15/90)*37)%50));}g.lineTo(W,GROUND);g.fill();
+    s.therm.forEach(function(t){
+      var sx=t.x0-cam;if(sx>W+120||sx+t.w<-120)return;
+      if(!t.dec){var grd=g.createLinearGradient(sx,0,sx+t.w,0);grd.addColorStop(0,"rgba(255,248,225,0)");grd.addColorStop(0.5,"rgba(255,248,225,.22)");grd.addColorStop(1,"rgba(255,248,225,0)");g.fillStyle=grd;g.fillRect(sx,52,t.w,GROUND-52);
+        g.fillStyle="rgba(255,255,255,.55)";for(var q=0;q<10;q++){var px=sx+t.w*(0.2+0.6*((q*0.37+t.hp)%1)),py=GROUND-((s.t*60+q*53+t.hp*40)%(GROUND-60));g.fillRect(px,py,2,6);}}
+      cloud(sx+t.w/2,40,t.dec?0.9:1.05,t.dec);
+      if(!t.dec){var hx=sx+t.w/2+Math.cos(s.t*1.6+t.hp)*t.w*0.3,hy=yOf(t.hawk)+Math.sin(s.t*1.6+t.hp)*6;hawk(hx,hy,s.t+t.hp);}
+      if(t.devil){g.strokeStyle="rgba(170,140,100,.55)";g.lineWidth=2;for(var k=0;k<5;k++){var dy=GROUND-8-k*9,dw=6+k*3,wob=Math.sin(s.t*8+k)*3;g.beginPath();g.ellipse(sx+t.w/2+wob,dy,dw,2.5,0,0,7);g.stroke();}}
+    });
+    g.fillStyle="#7FAE5C";g.fillRect(0,GROUND,W,H-GROUND);
+    g.fillStyle="#6E9E4E";for(var f=-1;f<10;f++){var fx=f*100-(cam%100);g.fillRect(fx,GROUND,50,H-GROUND);}
+    if(s.runway){var rx=s.runway.x0-cam;g.fillStyle="#6F747C";g.fillRect(rx,GROUND,s.runway.w,12);g.fillStyle="#fff";for(var d=12;d<s.runway.w-20;d+=40)g.fillRect(rx+d,GROUND+5,20,2);g.fillStyle="#FF5A36";g.fillRect(rx,GROUND-14,3,14);g.beginPath();g.moveTo(rx+3,GROUND-14);g.lineTo(rx+15,GROUND-10);g.lineTo(rx+3,GROUND-6);g.fill();}
+    if(s.runway){var rx2=s.runway.x0-cam;if(rx2>W){g.fillStyle="#FF5A36";g.beginPath();g.moveTo(W-14,GROUND-30);g.lineTo(W-30,GROUND-40);g.lineTo(W-30,GROUND-20);g.fill();g.font="700 14px Inter, sans-serif";g.textAlign="right";g.fillStyle="#14171F";g.fillText("Runway "+((s.runway.x0-s.x)*4/5280).toFixed(1)+" mi",W-36,GROUND-26);}}
+    glider(s);
+    if(s.msgT>0&&s.msg){g.font="700 22px Space Grotesk, Inter, sans-serif";g.textAlign="center";var tw=g.measureText(s.msg).width;g.fillStyle="rgba(255,255,255,.85)";g.fillRect(W/2-tw/2-14,82,tw+28,36);g.fillStyle="#14171F";g.fillText(s.msg,W/2,108);}
+  }
+  function hud(s){
+    el("thAlt").textContent=Math.round(s.h).toLocaleString()+" ft";
+    el("thSpd").textContent=Math.round(s.v)+" kt";
+    var c=s.climb||0,v=el("thVar");v.textContent=(c>=0?"+":"")+c.toFixed(1)+" ft/s";v.className=c>0.3?"up":(c<-3?"down":"");
+    el("thDist").textContent=(s.x*4/5280).toFixed(1)+" mi";
+    el("thSpd").className=s.v<39?"down":"";
+  }
+  function loop(ts){
+    if(!st||st.done)return;
+    var dt=Math.min(0.05,(ts-last)/1000||0);last=ts;
+    step(st,dt);draw(st);hud(st);
+    if(!st.done)raf=requestAnimationFrame(loop);
+  }
+  go.onclick=function(){
+    cancelAnimationFrame(raf);st=newState();res.innerHTML="";over.hidden=true;say(st,"Released! Find some rising air.",2.4);
+    try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
+    last=performance.now();raf=requestAnimationFrame(loop);
+  };
+  function hold(id,k){
+    var b=el(id);
+    b.addEventListener("pointerdown",function(e){e.preventDefault();keys[k]=1;b.classList.add("held");});
+    ["pointerup","pointerleave","pointercancel"].forEach(function(ev){b.addEventListener(ev,function(){keys[k]=0;b.classList.remove("held");});});
+  }
+  hold("thUp","up");hold("thDn","dn");hold("thCi","ci");
+  var map={ArrowUp:"up",ArrowDown:"dn"," ":"ci",Spacebar:"ci"};
+  document.addEventListener("keydown",function(e){var k=map[e.key];if(k&&st&&!st.done){keys[k]=1;e.preventDefault();}});
+  document.addEventListener("keyup",function(e){var k=map[e.key];if(k)keys[k]=0;});
+  el("thSnd").onclick=function(){snd=!snd;this.textContent="Vario sound: "+(snd?"on":"off");this.setAttribute("aria-pressed",snd);};
+  st=newState();draw(st);hud(st);
+})();
+</script>
 
 <div class="card task" id="order">
 <span class="tag">Quick check</span>
@@ -103,61 +252,6 @@
 
 <script>
 (function(){
-  // ---------- Wing runner ----------
-  var wing=document.getElementById("wrWing"),glider=document.getElementById("wrGlider"),tow=document.getElementById("wrTow"),rope=document.getElementById("wrRope"),
-      person=document.getElementById("wrPerson"),gustG=document.getElementById("wrGust"),msg=document.getElementById("wrMsg"),say=document.getElementById("wrSay"),
-      arm=document.getElementById("wrArm"),spd=document.getElementById("wrSpeed"),lvl=document.getElementById("wrLevel"),go=document.getElementById("wrGo");
-  var a=11,w=0,t=0,ctl=0,gust=0,gustLeft=0,timer=null,state="ready",levelTicks=0,ticks=0;
-  var LIMIT=17, DUR=9;
-  function draw(){
-    wing.setAttribute("transform","rotate("+a.toFixed(2)+" 300 201)");
-    var r=a*Math.PI/180, tx=300+220*Math.cos(r), ty=201+220*Math.sin(r);
-    var run=state==="running"?Math.sin(t*14)*3:0;
-    var px=tx+20, py=188+run;
-    person.setAttribute("transform","translate("+px+" "+py+")");
-    arm.setAttribute("x1",px);arm.setAttribute("y1",py+14);arm.setAttribute("x2",tx);arm.setAttribute("y2",ty);
-    lvl.textContent="Level: "+Math.round(Math.abs(a))+"°"+(Math.abs(a)<4?" ✔":"");
-    lvl.className=Math.abs(a)<6?"ok":(Math.abs(a)<12?"warn":"bad");
-  }
-  function reset(){a=11;w=0;t=0;gust=0;gustLeft=0;levelTicks=0;ticks=0;glider.setAttribute("transform","");tow.setAttribute("transform","");rope.setAttribute("y2","205");rope.style.opacity=1;person.style.opacity=1;arm.style.opacity=1;gustG.setAttribute("opacity",0);spd.style.width="0%";msg.textContent="";draw();}
-  function end(win){
-    clearInterval(timer);state="done";go.textContent="Try again";
-    if(!win){msg.textContent="Wingtip down!";say.textContent="“Want to try that again?”";return;}
-    var pct=Math.round(levelTicks/ticks*100);
-    msg.textContent="Liftoff!";person.style.opacity=.35;arm.style.opacity=0;
-    var k=0,anim=setInterval(function(){k++;
-      var up=Math.min(k*2.2,70), s=1-Math.min(k*0.006,0.35);
-      glider.setAttribute("transform","translate(0 "+(-up)+") translate(300 206) scale("+s+") translate(-300 -206)");
-      tow.setAttribute("transform","translate(0 "+(-Math.max(0,up-25)*0.8)+")");
-      a+= (0-a)*0.2; draw();
-      if(k===40){msg.textContent="Release!";rope.style.opacity=0;}
-      if(k>40){glider.setAttribute("transform","translate("+((k-40)*3)+" "+(-up)+") translate(300 206) scale("+s+") rotate("+Math.min((k-40)*0.8,14)+") translate(-300 -206)");tow.setAttribute("transform","translate("+(-(k-40)*3)+" "+(-Math.max(0,up-25)*0.8)+") rotate(-8 300 190)");}
-      if(k>=70){clearInterval(anim);msg.textContent="Glider right, towplane left!";}
-    },40);
-    say.textContent="You kept the wings level "+pct+"% of the time. Nice running!";
-  }
-  function tick(){
-    var dt=0.05; t+=dt; ticks++;
-    if(gustLeft<=0 && Math.random()<0.045+t*0.006){gust=(Math.random()<0.5?-1:1)*(22+Math.random()*26)*(1+t/DUR);gustLeft=0.5+Math.random()*0.6;}
-    if(gustLeft>0){gustLeft-=dt;gustG.setAttribute("opacity",0.85);gustG.setAttribute("transform",gust>0?"":"translate(600 0) scale(-1 1)");}else{gust=0;gustG.setAttribute("opacity",0);}
-    var acc=gust+ctl*85-w*2.4;
-    w+=acc*dt; a+=w*dt;
-    if(Math.abs(a)<5)levelTicks++;
-    var sp=Math.min(100,(t/DUR)*100); spd.style.width=sp+"%";
-    if(t<1.6){msg.textContent="Rope going tight...";}else if(t<2.4){msg.textContent="Full power!";}else{msg.textContent="";}
-    draw();
-    if(Math.abs(a)>LIMIT && t>0.3)end(false); else if(t>=DUR)end(true);
-  }
-  go.onclick=function(){reset();state="running";go.textContent="Running...";say.innerHTML="&nbsp;";clearInterval(timer);timer=setInterval(tick,50);};
-  function hold(btn,v){
-    btn.addEventListener("pointerdown",function(e){e.preventDefault();ctl=v;btn.classList.add("held");});
-    ["pointerup","pointerleave","pointercancel"].forEach(function(ev){btn.addEventListener(ev,function(){if(ctl===v)ctl=0;btn.classList.remove("held");});});
-  }
-  hold(document.getElementById("wrL"),1); hold(document.getElementById("wrR"),-1);
-  document.addEventListener("keydown",function(e){if(e.key==="ArrowLeft"){ctl=1;e.preventDefault();}else if(e.key==="ArrowRight"){ctl=-1;e.preventDefault();}});
-  document.addEventListener("keyup",function(e){if((e.key==="ArrowLeft"&&ctl===1)||(e.key==="ArrowRight"&&ctl===-1))ctl=0;});
-  reset();
-
   // ---------- Put it in order ----------
   var STEPS=[
     ["The wing runner lifts the wingtip off the grass and holds the wings level.","The glider rests on one wheel and one wingtip until someone lifts it."],

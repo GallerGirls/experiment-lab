@@ -231,3 +231,22 @@ table.mylog td:nth-child(2),table.mylog td:nth-child(3){width:110px}
 .ord-card.wrong{border-color:#C2381B;background:#FDECE8}
 .ord-msg{font-weight:700;margin:14px 0 6px}
 details summary{cursor:pointer;font-weight:600;color:#C2381B}
+/* catch the thermal */
+.th-tips{padding-left:20px;margin:8px 0}.th-tips li{margin:6px 0}
+.th-stage{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);margin-top:12px;background:#D8ECFA}
+.th-stage canvas{display:block;width:100%;height:auto;touch-action:none}
+.th-over{position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,23,31,.18)}
+.th-hud{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:10px 4px;font-size:14px;color:var(--soft)}
+.th-hud b{color:var(--ink);font-family:var(--head)}
+.th-hud b.up{color:#1F8A5B}.th-hud b.down{color:#C2381B}
+.th-snd{margin-left:auto;font:600 13px "Inter",sans-serif;background:#F1F2F5;border:0;border-radius:999px;padding:6px 12px;cursor:pointer}
+.th-ctrl{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:10px}
+.th-b{touch-action:none;user-select:none;-webkit-user-select:none;padding:14px 8px;display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.th-b small{font-weight:500;font-size:12px;opacity:.75;margin-top:2px}
+.th-b.held{background:#14171F;color:#fff;border-color:#14171F}
+.th-circle.held{background:#C2381B}
+.th-res{margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+.th-res h3{margin:0 0 10px}
+.th-res table.log{min-width:0;font-size:14.5px}
+.th-res td:first-child{font-family:"Inter",sans-serif;font-weight:600;width:42%}
+.th-lesson{font-family:"Caveat",cursive;font-size:24px;color:#1B2E5C;margin:12px 0 0;line-height:1.25}
