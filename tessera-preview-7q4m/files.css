@@ -281,3 +281,4 @@ details summary{cursor:pointer;font-weight:600;color:#C2381B}
 .scr-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
 .scr-sort{display:flex;gap:8px}
 .scr-row{background:#FFFEF8;position:relative}
+.scr-clue{color:var(--soft)}.scr-clue.hinted{color:#1B2E5C}
