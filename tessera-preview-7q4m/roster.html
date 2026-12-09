@@ -24,7 +24,7 @@
 <p class="lede">This is the scholarship roster, the separate sheet clipped behind the others. Ms. Calloway's clipboard got smudged, and every name is scrambled. Tap the letters in the right order to unscramble each camper. Need help? <b>Hint</b> tells you where they're from. Totally stuck? <b>Give up</b> and the letters sort themselves out.</p>
 <div class="pop" id="fmPop" hidden role="dialog" aria-modal="true" aria-label="Makayla found on the roster">
   <div class="pop-box fm-box"><button class="pop-x" id="fmClose" type="button" aria-label="Close">&times;</button>
-  <div class="fm-vid"><video id="fmVid" src="found-makayla.mp4" poster="found-makayla-poster.jpg" playsinline preload="auto"></video><p class="fm-cap" id="fmCap"></p></div>
+  <div class="fm-vid"><video id="fmVid" src="found-makayla.mp4" poster="found-makayla-poster.jpg" playsinline preload="auto"></video></div>
   <p>You found her! Cabin Seven. Aquila.</p>
   <button class="fbtn donate" type="button" id="fmOk">Back to the roster</button></div>
 </div>
@@ -94,9 +94,7 @@
     };
     build(scramble(letters));
   });
-  var fmPop=document.getElementById("fmPop"),fmVid=document.getElementById("fmVid"),fmCap=document.getElementById("fmCap"),fmLast=null;
-  var CAPS=[[1.2,2.4,"Ms. Calloway: There you are."],[2.6,4.2,"Ms. Calloway: Scholarship roster."],[5.5,6.6,"Makayla: Thank you."],[9.9,11.4,"Makayla: Totally fine."]];
-  fmVid.addEventListener("timeupdate",function(){var t=fmVid.currentTime,c="";CAPS.forEach(function(k){if(t>=k[0]&&t<=k[1])c=k[2];});fmCap.textContent=c;fmCap.style.visibility=c?"visible":"hidden";});
+  var fmPop=document.getElementById("fmPop"),fmVid=document.getElementById("fmVid"),fmLast=null;
   function openFound(){fmLast=document.activeElement;fmPop.hidden=false;try{fmVid.currentTime=0;var pr=fmVid.play();if(pr&&pr.catch)pr.catch(function(){fmVid.controls=true;});}catch(e){fmVid.controls=true;}document.getElementById("fmClose").focus();}
   function closeFound(){try{fmVid.pause();}catch(e){}fmPop.hidden=true;if(fmLast)fmLast.focus();}
   document.getElementById("fmClose").onclick=closeFound;document.getElementById("fmOk").onclick=closeFound;
