@@ -282,3 +282,8 @@ details summary{cursor:pointer;font-weight:600;color:#C2381B}
 .scr-sort{display:flex;gap:8px}
 .scr-row{background:#FFFEF8;position:relative}
 .scr-clue{color:var(--soft)}.scr-clue.hinted{color:#1B2E5C}
+.fm-box{max-width:640px}
+.fm-vid{position:relative;border-radius:14px;overflow:hidden;background:#000}
+.fm-vid video{display:block;width:100%;height:auto;aspect-ratio:1280/704}
+.fm-cap{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);margin:0;background:rgba(0,0,0,.72);color:#fff;font:600 16px "Inter",sans-serif;padding:5px 12px;border-radius:8px;white-space:nowrap;visibility:hidden}
+.fm-box > p{font:700 19px var(--head);margin:14px 0 10px}
