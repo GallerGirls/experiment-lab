@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/700.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/caveat@5/500.css">
-<link rel="stylesheet" href="files.css?v=bd3b0523">
+<link rel="stylesheet" href="files.css?v=e48872a5">
 </head>
 <body class="white">
 <div class="fiction"><b>FICTION.</b> This page goes with The Tessera Files, a made-up story. Camp Apogee and everyone here are invented.</div>
@@ -38,16 +38,28 @@
   <div class="ring-row"><div class="ring"><span>0%</span></div><div><div class="raised"><b>$0 raised</b> of silence</div><div class="muted" id="count">0 donations</div></div></div>
   <button class="fbtn donate" type="button" id="donate">Donate now</button>
   <button class="fbtn share" type="button" id="share">Share</button>
-  <p id="result" class="result" aria-live="polite" hidden></p>
+  
   <p class="recent"><span class="trend">&#8599;</span> <span id="recent">52 recent crunches</span></p>
   <ul class="donors"><li><span class="av av-M">M</span><div><b>Mom</b><div class="dn"><b>$0</b> &middot; Recent</div><div class="dnote">Put your earbuds in, sweetie.</div></div></li><li><span class="av av-R">R</span><div><b>Row 24</b><div class="dn"><b>&minus;$4.99</b> &middot; Top crunch</div><div class="dnote">Bought another bag.</div></div></li><li><span class="av av-F">F</span><div><b>Flight attendant</b><div class="dn"><b>$0</b> &middot; <span class="pill">MONTHLY</span></div><div class="dnote">Offered him the snack box.</div></div></li><li><span class="av av-G">G</span><div><b>Gene from the gliderport</b><div class="dn"><b>$0</b> &middot; 43 mins</div><div class="dnote">Posted a picture of a cloud.</div></div></li><li><span class="av av-S">S</span><div><b>The safety card</b><div class="dn"><b>$0</b> &middot; 60 mins</div><div class="dnote">Read 14 times. Still no help.</div></div></li></ul>
   <div class="two"><button class="fbtn small" type="button" id="seeall">See all</button><button class="fbtn small" type="button" id="seetop">&#9734; See top</button></div>
 </aside>
 </div>
+<div class="pop" id="pop" hidden role="dialog" aria-modal="true" aria-labelledby="popTxt">
+  <div class="pop-box"><button class="pop-x" id="popClose" type="button" aria-label="Close">&times;</button>
+  <img id="popImg" alt=""><p id="popTxt" aria-live="polite"></p>
+  <button class="fbtn donate" type="button" onclick="document.getElementById('popClose').click()">Okay, okay</button></div>
+</div>
 <script>
 (function(){
-  var lines=["That didn't help.","He heard you. He crunched louder.","Still $0. Still crunching.","The flight attendant offered him another bag.","Makayla turned her music all the way up. It's not enough.","Please stop. You're making it worse."];
+  var lines=[["That didn't help.","popups/1.jpg"],["He heard you. He crunched louder.","popups/2.jpg"],["Still $0. Still crunching.","popups/3.jpg"],["The flight attendant offered him another bag.","popups/4.jpg"],["Makayla turned her music all the way up. It's not enough.","popups/5.jpg"],["Please stop. You're making it worse.","popups/6.jpg"]];
   var n=0, ctx=null, crunches=52;
+  var pop=document.getElementById("pop"), popImg=document.getElementById("popImg"), popTxt=document.getElementById("popTxt"), lastBtn=null;
+  lines.concat([["","popups/share.jpg"],["","popups/top.jpg"]]).forEach(function(l){var im=new Image();im.src=l[1];});
+  function showPop(txt,img,wide){lastBtn=document.activeElement;popImg.src=img;popImg.className=wide?"wide":"";popTxt.textContent=txt;pop.hidden=false;document.getElementById("popClose").focus();}
+  function closePop(){pop.hidden=true;if(lastBtn)lastBtn.focus();}
+  document.getElementById("popClose").onclick=closePop;
+  pop.addEventListener("click",function(e){if(e.target===pop)closePop();});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!pop.hidden)closePop();});
   function crunch(){
     try{
       ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
@@ -63,16 +75,14 @@
       }
     }catch(e){}
   }
-  var res=document.getElementById("result");
-  var _set=function(t){res.hidden=false;res.textContent=t;};
   document.getElementById("donate").onclick=function(){
-    crunch(); _set("CRUNCH. "+lines[n%lines.length]); n++; crunches++;
+    crunch(); var L=lines[n%lines.length]; showPop("CRUNCH. "+L[0],L[1]); n++; crunches++;
     document.getElementById("count").textContent=n+(n===1?" donation":" donations")+" (all $0)";
     document.getElementById("recent").textContent=crunches+" recent crunches";
   };
-  document.getElementById("share").onclick=function(){_set("Please don't. She's embarrassed enough.");};
-  document.getElementById("seeall").onclick=function(){_set("That's everyone. Nobody else wanted to get involved.");};
-  document.getElementById("seetop").onclick=function(){_set("Top donor: Row 24. He keeps buying more pretzels.");};
+  document.getElementById("share").onclick=function(){showPop("Please don't. She's embarrassed enough.","popups/share.jpg");};
+  document.getElementById("seeall").onclick=function(){showPop("That's everyone. Nobody else wanted to get involved.","pretzel-man-poster.jpg",true);};
+  document.getElementById("seetop").onclick=function(){showPop("Top donor: Row 24. He keeps buying more pretzels.","popups/top.jpg");};
 })();
 </script>
 <a class="back" href="index.html">&larr; Back to all Book 1 extras</a>

@@ -161,3 +161,13 @@ body.white .fund-main p.badge-joke{font-size:14px;line-height:1.4}
 body.white .fund-main p.preselect{font-size:15px;line-height:1.5;color:#5B3B91}
 .fund-photo video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#E9EDF3}
 .fund-main p.sound-note{font-size:13.5px;color:var(--soft);margin:8px 0 0}
+.pop{position:fixed;inset:0;background:rgba(17,20,28,.6);display:grid;place-items:center;padding:20px;z-index:50;animation:popfade .15s ease-out}
+.pop-box{position:relative;background:#fff;border-radius:22px;max-width:420px;width:100%;padding:16px 16px 18px;text-align:center;box-shadow:0 30px 60px -20px rgba(0,0,0,.6);animation:popin .25s cubic-bezier(.2,1.4,.4,1)}
+.pop-box img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:14px;background:#EEF0F3}
+.pop-box img.wide{aspect-ratio:16/9}
+.pop-box p{font:700 19px/1.35 var(--head);margin:14px 6px 10px;color:#14171F}
+.pop-x{position:absolute;top:8px;right:8px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.92);font-size:24px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+@keyframes popin{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes popfade{from{opacity:0}to{opacity:1}}
+[hidden]{display:none !important}
+.pop-box img{max-height:58vh}
