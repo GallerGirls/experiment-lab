@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/700.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/caveat@5/500.css">
-<link rel="stylesheet" href="files.css?v=4a26fd10">
+<link rel="stylesheet" href="files.css?v=302fc0ab">
 </head>
 <body class="">
 <div class="fiction"><b>FICTION.</b> This page goes with The Tessera Files, a made-up story. Camp Apogee and everyone here are invented.</div>
@@ -54,6 +54,146 @@
 <li><b>Release!</b> At the planned height, the glider pilot pulls a knob that lets go of the rope. The glider turns right and the towplane turns left, so they split apart safely. Now the glider is on its own, riding the air.</li>
 </ol>
 <p style="color:var(--soft);font-size:14.5px">Every glider club briefs its pilots on its own tow procedures. This is the basic idea, not flight instruction.</p></div>
+<div class="card task" id="wingrunner">
+<span class="tag">Your turn</span>
+<h2 style="margin:6px 0 4px">Be the Wing Runner</h2>
+<p>Makayla spent her Saturdays at the gliderport running wings. Now it's your job. The glider is sitting on one wingtip. Lift it level, then keep it level while the towplane pulls you down the runway. Gusts of wind will try to tip it. If a wingtip touches the ground, the takeoff stops.</p>
+<p class="small-note" style="margin-top:0">Controls: hold the buttons, or use the left and right arrow keys.</p>
+<div class="wr-stage">
+<svg viewBox="0 0 600 300" id="wrSvg" role="img" aria-label="Rear view of a glider on the runway with a wing runner holding the right wingtip">
+  <defs><linearGradient id="wrSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9CCBF2"/><stop offset="1" stop-color="#DCEEFB"/></linearGradient></defs>
+  <rect width="600" height="300" fill="url(#wrSky)"/>
+  <path d="M0 210 L80 170 L150 195 L230 150 L320 200 L400 160 L480 190 L600 150 L600 240 L0 240z" fill="#B9C7A6" opacity=".7"/>
+  <rect y="240" width="600" height="60" fill="#8DB36A"/>
+  <path d="M260 300 L290 240 L310 240 L340 300z" fill="#7A7F86" opacity=".55"/>
+  <g id="wrTow"><rect x="286" y="186" width="28" height="8" rx="4" fill="#FF5A36" stroke="#14171F" stroke-width="2"/><rect x="297" y="178" width="6" height="10" fill="#FF5A36" stroke="#14171F" stroke-width="2"/><line id="wrRope" x1="300" y1="194" x2="300" y2="205" stroke="#14171F" stroke-width="1.5"/></g>
+  <g id="wrGlider">
+    <g id="wrWing">
+      <rect x="80" y="196" width="440" height="10" rx="5" fill="#fff" stroke="#14171F" stroke-width="2.5"/>
+    </g>
+    <rect x="292" y="150" width="16" height="44" rx="6" fill="#fff" stroke="#14171F" stroke-width="2.5"/>
+    <circle cx="300" cy="206" r="22" fill="#fff" stroke="#14171F" stroke-width="2.5"/>
+    <circle cx="300" cy="234" r="7" fill="#333"/>
+  </g>
+  <line id="wrArm" stroke="#14171F" stroke-width="3.5" stroke-linecap="round"/><g id="wrPerson"><circle cx="0" cy="0" r="8" fill="#FF5A36"/><line x1="0" y1="8" x2="0" y2="34" stroke="#14171F" stroke-width="3.5" stroke-linecap="round"/><line x1="0" y1="34" x2="-7" y2="52" stroke="#14171F" stroke-width="3.5" stroke-linecap="round"/><line x1="0" y1="34" x2="7" y2="52" stroke="#14171F" stroke-width="3.5" stroke-linecap="round"/></g>
+  <g id="wrGust" opacity="0"><path d="M30 120 h60 m-20 -10 l20 10 l-20 10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 145 h45" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g>
+  <text id="wrMsg" x="300" y="60" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="26" font-weight="700" fill="#14171F"></text>
+</svg>
+<div class="wr-hud"><span>Speed</span><div class="meter"><i id="wrSpeed"></i></div><span id="wrLevel">Level: 0°</span></div>
+</div>
+<div class="wr-ctrl">
+<button class="btn ghost wr-b" type="button" id="wrL">&#8598; Raise left wing</button>
+<button class="btn" type="button" id="wrGo">Start the takeoff</button>
+<button class="btn ghost wr-b" type="button" id="wrR">Raise right wing &#8599;</button>
+</div>
+<p id="wrSay" class="mom" aria-live="polite" style="text-align:center">&nbsp;</p>
+</div>
+
+<div class="card task" id="order">
+<span class="tag">Quick check</span>
+<h2 style="margin:6px 0 4px">Put the Takeoff in Order</h2>
+<p>Tap the six steps in the order they happen. Tap a step in your list to send it back.</p>
+<div class="ord-grid">
+<div><p class="ord-h">Steps</p><div id="ordPool" class="ord-list"></div></div>
+<div><p class="ord-h">Your order</p><ol id="ordMine" class="ord-list ord-mine"></ol></div>
+</div>
+<p style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 0"><button class="btn" type="button" id="ordCheck">Check my order</button><button class="btn ghost" type="button" id="ordReset">Shuffle and try again</button></p>
+<div id="ordResult" aria-live="polite"></div>
+</div>
+
+<script>
+(function(){
+  // ---------- Wing runner ----------
+  var wing=document.getElementById("wrWing"),glider=document.getElementById("wrGlider"),tow=document.getElementById("wrTow"),rope=document.getElementById("wrRope"),
+      person=document.getElementById("wrPerson"),gustG=document.getElementById("wrGust"),msg=document.getElementById("wrMsg"),say=document.getElementById("wrSay"),
+      arm=document.getElementById("wrArm"),spd=document.getElementById("wrSpeed"),lvl=document.getElementById("wrLevel"),go=document.getElementById("wrGo");
+  var a=11,w=0,t=0,ctl=0,gust=0,gustLeft=0,timer=null,state="ready",levelTicks=0,ticks=0;
+  var LIMIT=17, DUR=9;
+  function draw(){
+    wing.setAttribute("transform","rotate("+a.toFixed(2)+" 300 201)");
+    var r=a*Math.PI/180, tx=300+220*Math.cos(r), ty=201+220*Math.sin(r);
+    var run=state==="running"?Math.sin(t*14)*3:0;
+    var px=tx+20, py=188+run;
+    person.setAttribute("transform","translate("+px+" "+py+")");
+    arm.setAttribute("x1",px);arm.setAttribute("y1",py+14);arm.setAttribute("x2",tx);arm.setAttribute("y2",ty);
+    lvl.textContent="Level: "+Math.round(Math.abs(a))+"°"+(Math.abs(a)<4?" ✔":"");
+    lvl.className=Math.abs(a)<6?"ok":(Math.abs(a)<12?"warn":"bad");
+  }
+  function reset(){a=11;w=0;t=0;gust=0;gustLeft=0;levelTicks=0;ticks=0;glider.setAttribute("transform","");tow.setAttribute("transform","");rope.setAttribute("y2","205");rope.style.opacity=1;person.style.opacity=1;arm.style.opacity=1;gustG.setAttribute("opacity",0);spd.style.width="0%";msg.textContent="";draw();}
+  function end(win){
+    clearInterval(timer);state="done";go.textContent="Try again";
+    if(!win){msg.textContent="Wingtip down!";say.textContent="“Want to try that again?”";return;}
+    var pct=Math.round(levelTicks/ticks*100);
+    msg.textContent="Liftoff!";person.style.opacity=.35;arm.style.opacity=0;
+    var k=0,anim=setInterval(function(){k++;
+      var up=Math.min(k*2.2,70), s=1-Math.min(k*0.006,0.35);
+      glider.setAttribute("transform","translate(0 "+(-up)+") translate(300 206) scale("+s+") translate(-300 -206)");
+      tow.setAttribute("transform","translate(0 "+(-Math.max(0,up-25)*0.8)+")");
+      a+= (0-a)*0.2; draw();
+      if(k===40){msg.textContent="Release!";rope.style.opacity=0;}
+      if(k>40){glider.setAttribute("transform","translate("+((k-40)*3)+" "+(-up)+") translate(300 206) scale("+s+") rotate("+Math.min((k-40)*0.8,14)+") translate(-300 -206)");tow.setAttribute("transform","translate("+(-(k-40)*3)+" "+(-Math.max(0,up-25)*0.8)+") rotate(-8 300 190)");}
+      if(k>=70){clearInterval(anim);msg.textContent="Glider right, towplane left!";}
+    },40);
+    say.textContent="You kept the wings level "+pct+"% of the time. Nice running!";
+  }
+  function tick(){
+    var dt=0.05; t+=dt; ticks++;
+    if(gustLeft<=0 && Math.random()<0.045+t*0.006){gust=(Math.random()<0.5?-1:1)*(22+Math.random()*26)*(1+t/DUR);gustLeft=0.5+Math.random()*0.6;}
+    if(gustLeft>0){gustLeft-=dt;gustG.setAttribute("opacity",0.85);gustG.setAttribute("transform",gust>0?"":"translate(600 0) scale(-1 1)");}else{gust=0;gustG.setAttribute("opacity",0);}
+    var acc=gust+ctl*85-w*2.4;
+    w+=acc*dt; a+=w*dt;
+    if(Math.abs(a)<5)levelTicks++;
+    var sp=Math.min(100,(t/DUR)*100); spd.style.width=sp+"%";
+    if(t<1.6){msg.textContent="Rope going tight...";}else if(t<2.4){msg.textContent="Full power!";}else{msg.textContent="";}
+    draw();
+    if(Math.abs(a)>LIMIT && t>0.3)end(false); else if(t>=DUR)end(true);
+  }
+  go.onclick=function(){reset();state="running";go.textContent="Running...";say.innerHTML="&nbsp;";clearInterval(timer);timer=setInterval(tick,50);};
+  function hold(btn,v){
+    btn.addEventListener("pointerdown",function(e){e.preventDefault();ctl=v;btn.classList.add("held");});
+    ["pointerup","pointerleave","pointercancel"].forEach(function(ev){btn.addEventListener(ev,function(){if(ctl===v)ctl=0;btn.classList.remove("held");});});
+  }
+  hold(document.getElementById("wrL"),1); hold(document.getElementById("wrR"),-1);
+  document.addEventListener("keydown",function(e){if(e.key==="ArrowLeft"){ctl=1;e.preventDefault();}else if(e.key==="ArrowRight"){ctl=-1;e.preventDefault();}});
+  document.addEventListener("keyup",function(e){if((e.key==="ArrowLeft"&&ctl===1)||(e.key==="ArrowRight"&&ctl===-1))ctl=0;});
+  reset();
+
+  // ---------- Put it in order ----------
+  var STEPS=[
+    ["The wing runner lifts the wingtip off the grass and holds the wings level.","The glider rests on one wheel and one wingtip until someone lifts it."],
+    ["The towplane creeps forward until the rope is tight.","Taking out the slack first keeps the rope from yanking the glider."],
+    ["The towplane goes to full power and the glider starts rolling.","The wing runner runs alongside until the glider is fast enough to balance on its own."],
+    ["The glider lifts off first.","A glider is so light it usually reaches flying speed before the towplane does."],
+    ["The glider stays low until the towplane lifts off too.","Climbing too early would pull the towplane's tail up. Staying low keeps both safe."],
+    ["They climb together, then the glider releases the rope and turns right while the towplane turns left.","Turning in opposite directions gives both aircraft plenty of space."]
+  ];
+  var pool=document.getElementById("ordPool"),mine=document.getElementById("ordMine"),res=document.getElementById("ordResult"),picked=[];
+  function shuffle(x){for(var i=x.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var tmp=x[i];x[i]=x[j];x[j]=tmp;}return x;}
+  var order=[];
+  function render(){
+    pool.innerHTML="";mine.innerHTML="";
+    order.forEach(function(i){if(picked.indexOf(i)<0){var b=document.createElement("button");b.type="button";b.className="ord-card";b.textContent=STEPS[i][0];b.onclick=function(){picked.push(i);res.innerHTML="";render();};pool.appendChild(b);}});
+    picked.forEach(function(i){var li=document.createElement("li");var b=document.createElement("button");b.type="button";b.className="ord-card in";b.textContent=STEPS[i][0];b.onclick=function(){picked.splice(picked.indexOf(i),1);res.innerHTML="";render();};li.appendChild(b);mine.appendChild(li);});
+    if(!pool.children.length){var p=document.createElement("p");p.className="small-note";p.textContent="All six placed. Press Check my order.";pool.appendChild(p);}
+  }
+  function resetOrder(){order=shuffle([0,1,2,3,4,5]);picked=[];res.innerHTML="";render();}
+  document.getElementById("ordReset").onclick=resetOrder;
+  document.getElementById("ordCheck").onclick=function(){
+    res.innerHTML="";
+    if(picked.length<6){res.innerHTML='<p class="ord-msg">Place all six steps first.</p>';return;}
+    var right=0;
+    var items=mine.querySelectorAll(".ord-card");
+    picked.forEach(function(i,pos){var ok=(i===pos);if(ok)right++;items[pos].classList.add(ok?"good":"wrong");});
+    var head=document.createElement("p");head.className="ord-msg";
+    head.textContent=right===6?"Perfect! You'd make a great wing runner.":right+" of 6 in the right spot. Green ones are right. Tap the others to move them, or read the real order below.";
+    res.appendChild(head);
+    if(right===6){var ol=document.createElement("ol");ol.className="steps";STEPS.forEach(function(s){var li=document.createElement("li");var b=document.createElement("b");b.textContent=s[0]+" ";li.appendChild(b);li.appendChild(document.createTextNode(s[1]));ol.appendChild(li);});res.appendChild(ol);}
+    else{var d=document.createElement("details");var sm=document.createElement("summary");sm.textContent="Show the real order";d.appendChild(sm);var ol2=document.createElement("ol");ol2.className="steps";STEPS.forEach(function(s){var li=document.createElement("li");var b=document.createElement("b");b.textContent=s[0]+" ";li.appendChild(b);li.appendChild(document.createTextNode(s[1]));ol2.appendChild(li);});d.appendChild(ol2);res.appendChild(d);}
+  };
+  resetOrder();
+})();
+</script>
+
 <a class="back" href="index.html">&larr; Back to all Book 1 extras</a>
 </div></main>
 <footer>The Tessera Files by The Galler Girls. A work of fiction. Nothing here is needed to read the book.</footer>
