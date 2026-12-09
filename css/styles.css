@@ -242,3 +242,11 @@ button.photo-choice:hover { border-color: var(--ink); background: #fff; }
   .site-header, .site-footer, .download-row, #demo-banner { display: none; }
   body { background: #fff; }
 }
+/* experiment page: other experiments + home */
+.exp-nav{display:block;margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+.exp-nav h2{margin:0 0 12px}
+.exp-nav-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.exp-nav-btn{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow);transition:transform .12s}
+.exp-nav-btn:hover{transform:translateY(-2px)}
+.exp-nav-btn small{display:block;color:var(--ink-soft);font-size:12.5px;margin-bottom:2px}
+.exp-nav-btn b{font-family:var(--head);font-size:16px;line-height:1.25}

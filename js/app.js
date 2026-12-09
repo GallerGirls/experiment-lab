@@ -192,7 +192,15 @@
           h("section", { class: "panel" }, h("h2", {}, "When you send feedback, tell us"), h("ul", {}, ...e.tellUs.map(s => h("li", {}, s))))
         )
       ),
-      galleryBox
+      galleryBox,
+      h("nav", { class: "exp-nav", "aria-label": "More experiments" },
+        h("h2", {}, "Try another experiment"),
+        h("div", { class: "exp-nav-grid" }, ...EXPS.filter(x => x.id !== e.id).map(x =>
+          h("a", { class: "exp-nav-btn", href: "#/experiments/" + x.id, style: { "--c": x.color } },
+            h("small", {}, "Book " + x.book + " · " + x.lead), h("b", {}, x.title)))),
+        h("div", { class: "hero-actions", style: { marginTop: "14px" } },
+          h("a", { class: "btn", href: "#/" }, "Home"),
+          h("a", { class: "btn ghost", href: "#/experiments" }, "All experiments")))
     );
     B.listGallery().then(items => {
       const mine = items.filter(it => it.experiment === e.id);
