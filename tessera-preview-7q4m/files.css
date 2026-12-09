@@ -250,3 +250,31 @@ details summary{cursor:pointer;font-weight:600;color:#C2381B}
 .th-res table.log{min-width:0;font-size:14.5px}
 .th-res td:first-child{font-family:"Inter",sans-serif;font-weight:600;width:42%}
 .th-lesson{font-family:"Caveat",cursive;font-size:24px;color:#1B2E5C;margin:12px 0 0;line-height:1.25}
+/* word scramble */
+.scr-board{background:#B98B55;border-radius:14px;padding:46px 14px 14px;position:relative;box-shadow:0 10px 24px -14px rgba(0,0,0,.6);margin-top:10px}
+.scr-board:before{content:"";position:absolute;top:10px;left:50%;width:120px;height:28px;margin-left:-60px;background:linear-gradient(#C9CDD4,#8E949E);border-radius:6px}
+.scr-sheet{background:#FFFEF8;border-radius:4px;padding:16px 18px}
+.scr-score{font-size:13.5px;color:var(--soft);margin:0 0 6px}
+.scr-row{border-top:1px dotted #CFCBBE;padding:14px 0}
+.scr-clue{margin:0 0 8px;font-weight:600}
+.scr-slots,.scr-tiles{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.scr-slots{min-height:44px;margin-bottom:8px}
+.scr-gap{width:14px}
+.scr-slot{width:36px;height:42px;border:0;border-bottom:3px solid #9FB0D3;background:#F3F6FC;border-radius:6px 6px 2px 2px;font:700 22px var(--type);color:#1B2E5C;cursor:pointer;padding:0}
+.scr-slot.full{background:#E3EBFA}
+.scr-slot.scrpop{animation:scrpop .3s ease-out}
+@keyframes scrpop{0%{transform:scale(.4) rotate(-20deg);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.scr-tile{width:36px;height:40px;border:2px solid #14171F;background:#fff;border-radius:8px;font:700 20px var(--type);cursor:pointer;box-shadow:0 3px 0 #14171F;padding:0;transition:transform .1s}
+.scr-tile:active{transform:translateY(2px);box-shadow:0 1px 0 #14171F}
+.scr-tile.used{visibility:hidden}
+.scr-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.small-btn{padding:8px 14px;font-size:14px}
+.scr-msg{font-family:"Caveat",cursive;font-size:22px;color:#7A2E1A}
+.scr-row.good .scr-slot{background:#E3F4E8;border-bottom-color:#1F8A5B;color:#155E3C}
+.scr-row.revealed .scr-slot{background:#FFF4D6;border-bottom-color:#B7791F}
+.scr-row.bad .scr-slots{animation:shake .4s}
+.scr-row.bad .scr-slot{border-bottom-color:#C2381B}
+@media (max-width:520px){.scr-slot,.scr-tile{width:30px;height:36px;font-size:18px}.scr-gap{width:8px}}
+.scr-slots{gap:6px 16px}
+.scr-word{display:inline-flex;gap:6px;flex-wrap:nowrap}
+@media (max-width:520px){.scr-word{gap:4px}.scr-slot{width:26px;height:34px;font-size:17px}.scr-slots{gap:6px 10px}}
