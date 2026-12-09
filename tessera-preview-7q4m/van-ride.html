@@ -21,7 +21,7 @@
 
 <span class="tag">Mini-game</span>
 <h1>Survive the Van Ride</h1>
-<p class="lede">The kid in the back is playing a phone game with the sound on. Every bloop makes the driver a little more annoyed. Keep tapping Mute before he turns around.</p>
+<p class="lede">The kid in the back is playing a phone game with the sound on. Every bloop makes the driver a little more annoyed. Keep tapping Mute before he looks in the rearview mirror.</p>
 <div class="card" style="text-align:center">
 <div class="van">
   <div class="driver" id="driver" aria-hidden="true">&#128566;</div>
@@ -44,7 +44,7 @@
   function bloop(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();var o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.type="square";o.frequency.setValueAtTime(880,t);o.frequency.exponentialRampToValueAtTime(440,t+0.12);g.gain.setValueAtTime(0.08,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.15);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+0.16);}catch(e){}}
   function end(win){clearInterval(timer);running=false;mute.disabled=true;document.getElementById("start").textContent="Ride again";
     if(win){drv.innerHTML="&#128578;";say.textContent="You made it to Camp Apogee. The driver looked back at you and nodded once.";}
-    else{drv.innerHTML="&#128529;";say.textContent="The driver turned around and looked at him. Then he didn't. (Try again.)";}}
+    else{drv.innerHTML="&#128529;";say.textContent="The driver looked at him in the rearview mirror, and the blooping stopped. (Try again.)";}}
   document.getElementById("start").onclick=function(){
     annoy=0;muted=0;left=20;tick=0;running=true;mute.disabled=false;say.innerHTML="&nbsp;";drv.innerHTML="&#128566;";
     clearInterval(timer);
