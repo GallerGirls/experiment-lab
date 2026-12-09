@@ -171,3 +171,12 @@ body.white .fund-main p.preselect{font-size:15px;line-height:1.5;color:#5B3B91}
 @keyframes popfade{from{opacity:0}to{opacity:1}}
 [hidden]{display:none !important}
 .pop-box img{max-height:58vh}
+/* pretzel wallpaper */
+body.white{background:#FFF7EC url("pretzel-tile.svg") repeat;background-size:180px 180px}
+body.white .fund-main{background:#fff;border-radius:24px;padding:20px 22px 24px;box-shadow:0 2px 6px rgba(17,24,39,.05),0 18px 40px -26px rgba(17,24,39,.35)}
+body.white .fund-photo{margin:-4px -6px 0}
+body.white .fund-title{display:inline-block;background:#fff;border-radius:14px;padding:6px 14px;box-shadow:0 2px 6px rgba(17,24,39,.06)}
+body.white .tag{box-shadow:0 1px 3px rgba(17,24,39,.08);background:#fff}
+body.white .back{background:#fff;padding:6px 12px;border-radius:10px}
+body.white footer{background:#fff}
+@media (max-width:760px){body.white .fund-main{padding:14px 14px 18px}}
