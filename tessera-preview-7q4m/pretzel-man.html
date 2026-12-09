@@ -54,7 +54,7 @@
   var lines=[["That didn't help.","popups/1.jpg"],["He heard you. He crunched louder.","popups/2.jpg"],["Still $0. Still crunching.","popups/3.jpg"],["The flight attendant offered him another bag.","popups/4.jpg"],["Makayla turned her music all the way up. It's not enough.","popups/5.jpg"],["Please stop. You're making it worse.","popups/6.jpg"]];
   var n=0, ctx=null, crunches=52;
   var pop=document.getElementById("pop"), popImg=document.getElementById("popImg"), popTxt=document.getElementById("popTxt"), lastBtn=null;
-  lines.concat([["","popups/share.jpg"],["","popups/top.jpg"]]).forEach(function(l){var im=new Image();im.src=l[1];});
+  lines.concat([["","popups/share.jpg"],["","popups/top.jpg"],["","popups/all.jpg"]]).forEach(function(l){var im=new Image();im.src=l[1];});
   function showPop(txt,img,wide){lastBtn=document.activeElement;popImg.src=img;popImg.className=wide?"wide":"";popTxt.textContent=txt;pop.hidden=false;document.getElementById("popClose").focus();}
   function closePop(){pop.hidden=true;if(lastBtn)lastBtn.focus();}
   document.getElementById("popClose").onclick=closePop;
@@ -81,7 +81,7 @@
     document.getElementById("recent").textContent=crunches+" recent crunches";
   };
   document.getElementById("share").onclick=function(){showPop("Please don't. She's embarrassed enough.","popups/share.jpg");};
-  document.getElementById("seeall").onclick=function(){showPop("That's everyone. Nobody else wanted to get involved.","pretzel-man-poster.jpg",true);};
+  document.getElementById("seeall").onclick=function(){showPop("That's everyone. Nobody else wanted to get involved.","popups/all.jpg");};
   document.getElementById("seetop").onclick=function(){showPop("Top donor: Row 24. He keeps buying more pretzels.","popups/top.jpg");};
 })();
 </script>
