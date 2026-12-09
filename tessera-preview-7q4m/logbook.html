@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/700.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/caveat@5/500.css">
-<link rel="stylesheet" href="files.css?v=5aca117e">
+<link rel="stylesheet" href="files.css?v=40384455">
 </head>
 <body class="">
 <div class="fiction"><b>FICTION.</b> This page goes with The Tessera Files, a made-up story. Camp Apogee and everyone here are invented.</div>
@@ -31,6 +31,46 @@
 <div class="totals"><span>Total flights: 35</span><span>Solo: 0</span><span>Signed: 35 of 35</span></div></div></div>
 <p style="text-align:center;margin-top:18px"><button class="btn ghost" type="button" id="lbClose">Close the logbook</button></p>
 </div>
+<div class="card task" id="task">
+<span class="tag">Your turn</span>
+<h2 style="margin:6px 0 4px">Start Your Own Logbook</h2>
+<p>Every pilot keeps a logbook, and every good scientist does too. Fold one paper airplane and fly it five times. Log each flight, then fill in the Remarks box the way Makayla's instructor taught her. <b>So, what did we learn?</b></p>
+<ol class="steps">
+<li>Fold a paper airplane. Any design works.</li>
+<li>Pick a clear spot indoors, like a hallway. Mark a starting line with tape.</li>
+<li>Throw it five times from the same line. Measure how far it went in steps or feet, and count how many seconds it stayed in the air.</li>
+<li>Try changing one thing between flights, like the throw or a wing fold. Write what you changed in Remarks.</li>
+</ol>
+<p class="safety">Never throw toward anyone's face, and keep the nose of the plane blunt.</p>
+<div class="mylog-wrap"><table class="log mylog">
+<tr><th>No.</th><th>Distance</th><th>Time in air (sec)</th><th>What I changed / Remarks</th><th>Signed</th></tr>
+<tr><td>1</td><td><input type="number" min="0" step="0.5" inputmode="decimal" class="d" aria-label="Flight 1 distance"></td><td><input type="number" min="0" step="0.1" inputmode="decimal" class="t" aria-label="Flight 1 seconds in air"></td><td><input type="text" maxlength="60" class="r" aria-label="Flight 1 remarks"></td><td class="sig">Me</td></tr><tr><td>2</td><td><input type="number" min="0" step="0.5" inputmode="decimal" class="d" aria-label="Flight 2 distance"></td><td><input type="number" min="0" step="0.1" inputmode="decimal" class="t" aria-label="Flight 2 seconds in air"></td><td><input type="text" maxlength="60" class="r" aria-label="Flight 2 remarks"></td><td class="sig">Me</td></tr><tr><td>3</td><td><input type="number" min="0" step="0.5" inputmode="decimal" class="d" aria-label="Flight 3 distance"></td><td><input type="number" min="0" step="0.1" inputmode="decimal" class="t" aria-label="Flight 3 seconds in air"></td><td><input type="text" maxlength="60" class="r" aria-label="Flight 3 remarks"></td><td class="sig">Me</td></tr><tr><td>4</td><td><input type="number" min="0" step="0.5" inputmode="decimal" class="d" aria-label="Flight 4 distance"></td><td><input type="number" min="0" step="0.1" inputmode="decimal" class="t" aria-label="Flight 4 seconds in air"></td><td><input type="text" maxlength="60" class="r" aria-label="Flight 4 remarks"></td><td class="sig">Me</td></tr><tr><td>5</td><td><input type="number" min="0" step="0.5" inputmode="decimal" class="d" aria-label="Flight 5 distance"></td><td><input type="number" min="0" step="0.1" inputmode="decimal" class="t" aria-label="Flight 5 seconds in air"></td><td><input type="text" maxlength="60" class="r" aria-label="Flight 5 remarks"></td><td class="sig">Me</td></tr>
+</table></div>
+<p class="unit"><label>Measuring in <select id="unit"><option>steps</option><option>feet</option></select></label></p>
+<div class="mylog-sum" id="sum" aria-live="polite">Log a flight to see your results.</div>
+<label class="learned">So, what did we learn?<textarea id="learned" maxlength="200" rows="2" placeholder="My plane flew farthest when..."></textarea></label>
+<p style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 0"><button class="btn" type="button" onclick="window.print()">Print my logbook page</button>
+<a class="btn ghost" style="text-decoration:none" href="/#/experiments/glider">Try Makayla's full glider experiment</a></p>
+<p class="small-note">Nothing you type here is sent anywhere or saved. It disappears when you leave the page, so print it if you want to keep it.</p>
+</div>
+<script>
+(function(){
+  var rows=document.querySelectorAll(".mylog tr"),sum=document.getElementById("sum"),unit=document.getElementById("unit");
+  function calc(){
+    var ds=[],ts=[],best=0,bi=0;
+    document.querySelectorAll(".mylog .d").forEach(function(el,i){var v=parseFloat(el.value);if(!isNaN(v)){ds.push(v);if(v>best){best=v;bi=i+1;}}});
+    document.querySelectorAll(".mylog .t").forEach(function(el){var v=parseFloat(el.value);if(!isNaN(v))ts.push(v);});
+    if(!ds.length&&!ts.length){sum.textContent="Log a flight to see your results.";return;}
+    var u=unit.value,parts=[];
+    if(ds.length){var avg=ds.reduce(function(a,b){return a+b;},0)/ds.length;parts.push("Best flight: No. "+bi+", "+best+" "+u);parts.push("Average distance: "+(Math.round(avg*10)/10)+" "+u);parts.push("Spread: "+(Math.round((Math.max.apply(null,ds)-Math.min.apply(null,ds))*10)/10)+" "+u);}
+    if(ts.length){parts.push("Longest time in the air: "+Math.max.apply(null,ts)+" sec");}
+    parts.push("Flights logged: "+Math.max(ds.length,ts.length)+" of 5");
+    sum.textContent=parts.join("  •  ");
+  }
+  document.querySelectorAll(".mylog input").forEach(function(el){el.addEventListener("input",calc);});
+  unit.addEventListener("change",calc);
+})();
+</script>
 <script>
 (function(){
   var c=document.getElementById("lbCover"),p=document.getElementById("lbPages"),v=document.getElementById("lbVid"),ob=document.getElementById("lbOpen"),sk=document.getElementById("lbSkip"),shown=false;

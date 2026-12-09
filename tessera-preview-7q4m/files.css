@@ -189,3 +189,18 @@ body.white footer{background:#fff}
 .lb-skip{position:absolute;right:14px;bottom:14px;background:rgba(20,23,31,.75);color:#fff;border:0;border-radius:999px;padding:7px 14px;font:600 13px "Inter",sans-serif;cursor:pointer}
 .lb-cover{padding-bottom:70px}
 .lb-cover .btn{bottom:16px}
+.task{margin-top:26px;border-top:4px solid var(--accent)}
+.task p{margin:8px 0}
+.safety{background:#FFF4D6;border-radius:8px;padding:8px 12px;font-size:14.5px;color:#6B4E00}
+.mylog-wrap{overflow-x:auto;margin:12px 0 6px}
+table.mylog{min-width:600px}
+table.mylog input{width:100%;font:16px "Caveat","Comic Sans MS",cursive;color:#1B2E5C;border:0;border-bottom:1px dashed #9FB0D3;background:transparent;padding:2px 2px;outline:none}
+table.mylog input:focus{background:#EEF3FF}
+table.mylog td:nth-child(2),table.mylog td:nth-child(3){width:110px}
+.unit{font-size:14.5px;color:var(--soft)}
+.unit select{font:inherit;padding:2px 6px;margin-left:4px}
+.mylog-sum{background:#EEF3FF;border-radius:10px;padding:10px 14px;font-family:var(--type);font-size:14.5px;color:#1B2E5C;margin:8px 0}
+.learned{display:block;font-weight:700;margin-top:10px}
+.learned textarea{display:block;width:100%;margin-top:6px;font:20px "Caveat","Comic Sans MS",cursive;color:#1B2E5C;border:1px solid #CBD5E8;border-radius:8px;padding:8px 10px;resize:vertical}
+.small-note{font-size:13px;color:var(--soft)}
+@media print{body:has(#task) .lb-cover,body:has(#task) #lbPages,body:has(#task) .task .btn,body:has(#task) .small-note{display:none!important}.task{box-shadow:none;border:0}}
