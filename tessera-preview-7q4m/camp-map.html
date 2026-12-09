@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/700.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/caveat@5/500.css">
-<link rel="stylesheet" href="files.css?v=2327b603">
+<link rel="stylesheet" href="files.css?v=7b847549">
 </head>
 <body class="">
 <div class="fiction"><b>FICTION.</b> This page goes with The Tessera Files, a made-up story. Camp Apogee and everyone here are invented.</div>
@@ -22,7 +22,7 @@
 <span class="tag">Camp Apogee</span>
 <h1>Camp Apogee Map</h1>
 <p class="lede">Up in the foothills, about two hours from El Paso. Most of it has been here a long time. One building has not.</p>
-<div class="card" style="padding:12px"><svg viewBox="0 0 860 560" role="img" aria-labelledby="cm" style="width:100%;height:auto;border-radius:10px;background:#EFE6CF" font-family="Inter, sans-serif">
+<div class="card" style="padding:12px" id="mapCard"><svg viewBox="0 0 860 560" role="img" aria-labelledby="cm" style="width:100%;height:auto;border-radius:10px;background:#EFE6CF" font-family="Inter, sans-serif">
 <title id="cm">Hand-drawn map of Camp Apogee</title>
 <path d="M0 120 L90 40 L170 100 L260 20 L360 110 L450 50 L560 120 L650 30 L760 100 L860 60 L860 0 L0 0z" fill="#B8A88C" stroke="#7A6A50" stroke-width="2"/>
 <text x="430" y="28" text-anchor="middle" font-family="Courier Prime, monospace" font-size="14" fill="#4A3E2A">MOUNTAINS (AND THEN THE SKY)</text>
@@ -44,8 +44,43 @@
 <text x="415" y="240" text-anchor="middle" font-family="Courier Prime, monospace" font-size="13.5" fill="#1F4E64">ENGINEERING CENTER</text><text x="415" y="256" text-anchor="middle" font-size="11.5" fill="#1F4E64">(new, very shiny)</text></g>
 <g><rect x="40" y="485" width="90" height="50" fill="#D9D3C3" stroke="#8B846F" stroke-width="2" stroke-dasharray="4 3"/><text x="85" y="514" text-anchor="middle" font-family="Courier Prime, monospace" font-size="12" fill="#4A3E2A">PARKING</text></g>
 <g transform="translate(790,500)"><circle r="22" fill="#FFFDF2" stroke="#4A3E2A" stroke-width="1.5"/><path d="M0 -16 L6 0 L0 -4 L-6 0z" fill="#C2381B"/><text y="16" text-anchor="middle" font-size="11" font-weight="700" fill="#4A3E2A">N</text></g>
+<rect x="478" y="214" width="14" height="9" rx="1.5" fill="#C9A45A" stroke="#7A5A20" stroke-width="1"/>
+<g transform="translate(548 318)"><rect x="-3" y="0" width="6" height="24" fill="#8C6A44"/><path d="M-9 0 Q-4 -5 0 -2 Q4 -5 9 0 Q4 -2 0 3 Q-4 -2 -9 0z" fill="#5B4326"/></g>
+<g transform="translate(300 472) rotate(-20)"><path d="M0 4 C-8 -2 -10 -8 -5 -10 C-1 -11 1 -7 0 -3 C-1 -7 1 -11 5 -10 C10 -8 8 -2 0 4z" fill="none" stroke="#A8621E" stroke-width="2.6" stroke-linejoin="round"/></g>
+<g id="mapDark" style="display:none"><defs><radialGradient id="flG"><stop offset="0" stop-color="#000"/><stop offset=".65" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient><mask id="flM" maskUnits="userSpaceOnUse" x="0" y="0" width="860" height="560"><rect width="860" height="560" fill="#fff"/><circle id="flC" cx="-200" cy="-200" r="78" fill="url(#flG)"/></mask></defs>
+<rect width="860" height="560" fill="#070A18" opacity=".985" mask="url(#flM)"/><g id="flFound"></g></g>
 </svg></div>
 <p style="color:var(--soft);font-size:14.5px">Not to scale. Drawn by a camper who was told not to draw on the official one.</p>
+<div class="card task">
+<span class="tag">Your turn</span>
+<h2 style="margin:6px 0 4px">Lights Out at Camp Apogee</h2>
+<p>It's after lights out, and all you have is a flashlight. Move it around the map to find six things hidden in the dark. Tap or click when the beam is right on one.</p>
+<ul class="fl-list" id="flList"></ul>
+<p style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0 0"><button class="btn" type="button" id="flGo">Turn off the lights</button><span id="flMsg" class="fl-msg" aria-live="polite"></span></p>
+</div>
+<script>
+(function(){
+  var ITEMS=[["Cabin Seven, where Makayla is sleeping",225,378],["The tilted satellite dish, listening for something",612,168],["The launch rail nobody finished",682,392],["The plaque by the glass doors",485,219],["An eagle carved on an old post",548,322],["A stray pretzel. How did that get here?",300,468]];
+  var svg=document.querySelector("#mapCard svg"),dark=document.getElementById("mapDark"),c=document.getElementById("flC"),fg=document.getElementById("flFound"),list=document.getElementById("flList"),msg=document.getElementById("flMsg"),go=document.getElementById("flGo");
+  var found={},on=false,t0=0,pt=svg.createSVGPoint();
+  function renderList(){list.innerHTML="";ITEMS.forEach(function(it,i){var li=document.createElement("li");li.textContent=it[0];if(found[i])li.className="got";list.appendChild(li);});}
+  function pos(e){pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse());}
+  function move(e){if(!on)return;var p=pos(e);c.setAttribute("cx",p.x);c.setAttribute("cy",p.y);}
+  function tap(e){
+    if(!on)return;var p=pos(e);c.setAttribute("cx",p.x);c.setAttribute("cy",p.y);
+    var hit=-1,best=1e9;ITEMS.forEach(function(it,i){if(found[i])return;var d=Math.hypot(it[1]-p.x,it[2]-p.y);if(d<34&&d<best){best=d;hit=i;}});
+    if(hit<0){msg.textContent="Nothing there. Keep looking.";return;}
+    found[hit]=1;var it=ITEMS[hit];
+    var ns="http://www.w3.org/2000/svg",ring=document.createElementNS(ns,"circle");ring.setAttribute("cx",it[1]);ring.setAttribute("cy",it[2]);ring.setAttribute("r",22);ring.setAttribute("fill","rgba(255,214,90,.25)");ring.setAttribute("stroke","#FFD65A");ring.setAttribute("stroke-width","3");fg.appendChild(ring);
+    renderList();var n=Object.keys(found).length;
+    if(n===ITEMS.length){on=false;var sec=Math.round((Date.now()-t0)/1000);msg.textContent="Found all six in "+sec+" seconds! Now get to bed before Ms. Calloway does her rounds.";go.textContent="Play again";setTimeout(function(){dark.style.display="none";},1200);}
+    else msg.textContent="Found it! "+(ITEMS.length-n)+" to go.";
+  }
+  svg.addEventListener("pointermove",move);svg.addEventListener("pointerdown",function(e){if(on){e.preventDefault();tap(e);}});
+  go.onclick=function(){found={};fg.innerHTML="";on=true;t0=Date.now();dark.style.display="";c.setAttribute("cx",430);c.setAttribute("cy",280);renderList();msg.textContent="Lights out! Start searching.";go.textContent="Start over";svg.style.touchAction="none";svg.scrollIntoView({behavior:"smooth",block:"center"});};
+  renderList();
+})();
+</script>
 <a class="back" href="index.html">&larr; Back to all Book 1 extras</a>
 </div></main>
 <footer>The Tessera Files by The Galler Girls. A work of fiction. Nothing here is needed to read the book.</footer>

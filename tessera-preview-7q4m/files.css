@@ -287,3 +287,15 @@ details summary{cursor:pointer;font-weight:600;color:#C2381B}
 .fm-vid video{display:block;width:100%;height:auto;aspect-ratio:1280/704}
 .fm-cap{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);margin:0;background:rgba(0,0,0,.72);color:#fff;font:600 16px "Inter",sans-serif;padding:5px 12px;border-radius:8px;white-space:nowrap;visibility:hidden}
 .fm-box > p{font:700 19px var(--head);margin:14px 0 10px}
+.fl-list{columns:2;column-gap:24px;padding-left:20px;margin:8px 0}
+@media (max-width:600px){.fl-list{columns:1}}
+.fl-list li{margin:4px 0;break-inside:avoid}
+.fl-list li.got{color:#1F8A5B;text-decoration:line-through}
+.fl-list li.got::marker{content:"\2714  "}
+.fl-msg{font-family:"Caveat",cursive;font-size:22px;color:#7A2E1A}
+.lt-stage{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);margin-top:10px;max-width:680px;margin-left:auto;margin-right:auto}
+.lt-stage canvas{display:block;width:100%;height:auto;touch-action:none}
+.lt-clock{position:absolute;top:8px;right:10px;background:#14171F;color:#fff;font:700 18px var(--type);padding:4px 10px;border-radius:8px}
+.lt-clock.warn{background:#C2381B}
+.lt-pad{display:grid;grid-template-columns:repeat(3,64px);gap:6px;justify-content:center;margin-top:12px}
+.lt-pad button{padding:12px 0;font-size:18px;touch-action:none;user-select:none;-webkit-user-select:none}

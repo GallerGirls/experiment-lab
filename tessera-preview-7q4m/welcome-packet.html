@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/700.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/caveat@5/500.css">
-<link rel="stylesheet" href="files.css?v=2327b603">
+<link rel="stylesheet" href="files.css?v=7b847549">
 </head>
 <body class="">
 <div class="fiction"><b>FICTION.</b> This page goes with The Tessera Files, a made-up story. Camp Apogee and everyone here are invented.</div>
@@ -42,6 +42,92 @@
 <p>Anything you would be sad to lose in the sand.</p>
 <p style="margin-top:26px">See you on the porch.<br>R. Calloway, Director</p>
 </div>
+<div class="card task" id="late">
+<span class="tag">Your turn</span>
+<h2 style="margin:6px 0 4px">Dinner's at 5:30. Don't Be Late.</h2>
+<p>You just finished unpacking in Cabin Seven, and dinner at the Lodge starts at 5:30. Find your way through camp before the clock runs out. Watch out for counselors. If one catches you, they stop you to go over the camp rules, and that costs you time.</p>
+<p class="small-note" style="margin-top:0">Controls: arrow keys or WASD, or tap the arrows under the map.</p>
+<div class="lt-stage"><canvas id="ltC" width="680" height="440" aria-label="Top-down maze of Camp Apogee from Cabin Seven to the Lodge"></canvas>
+<div class="lt-clock" id="ltClock">5:10 PM</div>
+<div class="th-over" id="ltOver"><button class="btn" type="button" id="ltGo">Start running</button></div></div>
+<div class="lt-pad">
+<span></span><button class="btn ghost" type="button" data-d="0,-1" aria-label="Up">&#9650;</button><span></span>
+<button class="btn ghost" type="button" data-d="-1,0" aria-label="Left">&#9664;</button><button class="btn ghost" type="button" data-d="0,1" aria-label="Down">&#9660;</button><button class="btn ghost" type="button" data-d="1,0" aria-label="Right">&#9654;</button>
+</div>
+<p id="ltMsg" class="mom" aria-live="polite" style="text-align:center">&nbsp;</p>
+</div>
+<script>
+(function(){
+  var MAP=[
+  "#################",
+  "#S..#.....#.....#",
+  "#.#.#.###.#.###.#",
+  "#.#...#...#...#.#",
+  "#.#####.#####.#.#",
+  "#.....#.....#.#.#",
+  "###.#.#####.#.#.#",
+  "#...#.....#...#.#",
+  "#.#######.#.###.#",
+  "#.........#....L#",
+  "#################"];
+  var CS=40,cv=document.getElementById("ltC"),g=cv.getContext("2d"),clock=document.getElementById("ltClock"),msgEl=document.getElementById("ltMsg"),over=document.getElementById("ltOver"),go=document.getElementById("ltGo");
+  var R=MAP.length,C=MAP[0].length,start,goal;
+  for(var r=0;r<R;r++)for(var c=0;c<C;c++){if(MAP[r][c]==="S")start=[c,r];if(MAP[r][c]==="L")goal=[c,r];}
+  function open(c,r){return r>=0&&r<R&&c>=0&&c<C&&MAP[r][c]!=="#";}
+  // counselors patrol back and forth along straight corridors
+  var PATROLS=[[[5,1],[9,1]],[[1,5],[5,5]],[[5,7],[9,7]],[[11,9],[14,9]],[[15,1],[15,8]]];
+  var st=null,raf=0,last=0,TOTAL=25; // seconds of real time for 5:10 -> 5:30
+  function newState(){return {p:[start[0],start[1]],t:0,done:false,stun:0,cs:PATROLS.map(function(pp,i){return {a:pp[0],b:pp[1],k:(i*0.37)%1,dir:1,spd:0.32+0.06*i};}),catches:0,trail:[]};}
+  function cPos(o){return [o.a[0]+(o.b[0]-o.a[0])*o.k,o.a[1]+(o.b[1]-o.a[1])*o.k];}
+  function fmt(sec){var m=10+sec*20/TOTAL;var mm=Math.floor(m),ss=Math.floor((m-mm)*60);if(mm>=30&&!(mm===30&&ss===0))mm=Math.min(mm,59);return "5:"+(mm<10?"0":"")+mm+" PM";}
+  function say(t){msgEl.textContent=t;}
+  function tryMove(dx,dy){
+    if(!st||st.done||st.stun>0)return;
+    var nx=st.p[0]+dx,ny=st.p[1]+dy;
+    if(open(nx,ny)){st.trail.push([st.p[0],st.p[1]]);if(st.trail.length>40)st.trail.shift();st.p=[nx,ny];}
+    if(st.p[0]===goal[0]&&st.p[1]===goal[1])finish(true);
+  }
+  function finish(win){
+    st.done=true;cancelAnimationFrame(raf);over.hidden=false;go.textContent="Try again";
+    if(win){clock.textContent=fmt(st.t);say("Made it! "+fmt(st.t)+". Ms. Calloway didn't even look up."+(st.catches?" (Rules talks: "+st.catches+")":""));}
+    else{clock.textContent="5:31 PM";say("5:31. Ms. Calloway looked up.");}
+    draw();
+  }
+  function step(dt){
+    st.t+=dt;if(st.stun>0)st.stun-=dt;
+    st.cs.forEach(function(o){var len=Math.abs(o.b[0]-o.a[0])+Math.abs(o.b[1]-o.a[1]);o.k+=o.dir*o.spd*dt*4/len;if(o.k>1){o.k=1;o.dir=-1;}if(o.k<0){o.k=0;o.dir=1;}
+      var q=cPos(o);if(st.stun<=0&&Math.abs(q[0]-st.p[0])<0.6&&Math.abs(q[1]-st.p[1])<0.6){st.catches++;st.stun=1.2;st.t+=4;say("A counselor stopped you to go over the camp rules. Again.");}});
+    if(st.t>=TOTAL)finish(false);
+  }
+  function tree(x,y,seed){g.fillStyle=seed%3===0?"#5E8F4E":(seed%3===1?"#6B9A58":"#57824A");g.beginPath();g.arc(x+20,y+20,17,0,7);g.fill();g.fillStyle="rgba(0,0,0,.12)";g.beginPath();g.arc(x+24,y+24,10,0,7);g.fill();}
+  function draw(){
+    g.fillStyle="#D9C9A3";g.fillRect(0,0,680,440);
+    for(var r=0;r<R;r++)for(var c=0;c<C;c++){var x=c*CS,y=r*CS;
+      if(MAP[r][c]==="#"){if(r===0||r===R-1||c===0||c===C-1){g.fillStyle="#4F7A43";g.fillRect(x,y,CS,CS);}else if((r*7+c*3)%4===0){g.fillStyle="#E9D8B8";g.fillRect(x+4,y+10,32,26);g.fillStyle="#4F7A4A";g.beginPath();g.moveTo(x+1,y+12);g.lineTo(x+20,y+1);g.lineTo(x+39,y+12);g.fill();}else tree(x,y,r*C+c);}
+      else{g.fillStyle="rgba(255,255,255,.18)";g.fillRect(x+6,y+6,CS-12,CS-12);}}
+    // start cabin and lodge
+    g.fillStyle="#FFE2D8";g.fillRect(start[0]*CS+4,start[1]*CS+4,32,32);g.fillStyle="#C2381B";g.font="700 13px Space Grotesk, sans-serif";g.textAlign="center";g.fillText("7",start[0]*CS+20,start[1]*CS+25);
+    var lx=goal[0]*CS,ly=goal[1]*CS;g.fillStyle="#A9A39A";g.fillRect(lx+2,ly+4,36,32);g.fillStyle="#8C6A44";g.fillRect(lx,ly+30,40,8);g.fillStyle="#14171F";g.font="700 10px Inter, sans-serif";g.fillText("LODGE",lx+20,ly+22);
+    if(!st)return;
+    // trail
+    g.fillStyle="rgba(255,90,54,.18)";st.trail.forEach(function(q){g.beginPath();g.arc(q[0]*CS+20,q[1]*CS+20,5,0,7);g.fill();});
+    // counselors
+    st.cs.forEach(function(o){var q=cPos(o),x=q[0]*CS+20,y=q[1]*CS+20;g.fillStyle="#2F6E8C";g.beginPath();g.arc(x,y,12,0,7);g.fill();g.fillStyle="#fff";g.fillRect(x-5,y-3,10,7);g.strokeStyle="#14171F";g.lineWidth=1;g.strokeRect(x-5,y-3,10,7);});
+    // player
+    var px=st.p[0]*CS+20,py=st.p[1]*CS+20,bob=st.stun>0?Math.sin(st.t*30)*2:0;
+    g.fillStyle="#FF5A36";g.beginPath();g.arc(px+bob,py,13,0,7);g.fill();g.strokeStyle="#14171F";g.lineWidth=2;g.stroke();
+    g.fillStyle="#7A4A22";g.beginPath();g.arc(px+bob+7,py-9,5,0,7);g.fill();
+  }
+  function loop(ts){if(!st||st.done)return;var dt=Math.min(0.05,(ts-last)/1000||0);last=ts;step(dt);if(!st.done){draw();clock.textContent=fmt(st.t);clock.className="lt-clock"+(st.t>TOTAL*0.75?" warn":"");raf=requestAnimationFrame(loop);}}
+  go.onclick=function(){cancelAnimationFrame(raf);st=newState();over.hidden=true;say("Go! The Lodge is in the far corner.");draw();last=performance.now();raf=requestAnimationFrame(loop);cv.scrollIntoView({behavior:"smooth",block:"center"});};
+  var KEYS={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0],W:[0,-1],S:[0,1],A:[-1,0],D:[1,0]};
+  document.addEventListener("keydown",function(e){var k=KEYS[e.key];if(k&&st&&!st.done){e.preventDefault();tryMove(k[0],k[1]);}});
+  document.querySelectorAll(".lt-pad button").forEach(function(b){var d=b.getAttribute("data-d").split(",").map(Number),iv=null;
+    b.addEventListener("pointerdown",function(e){e.preventDefault();tryMove(d[0],d[1]);clearInterval(iv);iv=setInterval(function(){tryMove(d[0],d[1]);},160);});
+    ["pointerup","pointerleave","pointercancel"].forEach(function(ev){b.addEventListener(ev,function(){clearInterval(iv);});});});
+  draw();
+})();
+</script>
 <a class="back" href="index.html">&larr; Back to all Book 1 extras</a>
 </div></main>
 <footer>The Tessera Files by The Galler Girls. A work of fiction. Nothing here is needed to read the book.</footer>
