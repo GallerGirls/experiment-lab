@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/courier-prime@5/700.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/caveat@5/500.css">
-<link rel="stylesheet" href="files.css?v=83140b33">
+<link rel="stylesheet" href="files.css?v=4f9138a5">
 </head>
 <body class="">
 <div class="fiction"><b>FICTION.</b> This page goes with The Tessera Files, a made-up story. Camp Apogee and everyone here are invented.</div>
@@ -21,23 +21,23 @@
 
 <span class="tag">Puzzle</span>
 <h1>Find Makayla on the List</h1>
-<p class="lede">Ms. Calloway's clipboard got smudged, and every name and word is scrambled. Tap the letters in the right order to unscramble them. Stuck? Press <b>Give up</b> and the letters will sort themselves out.</p>
+<p class="lede">This is the scholarship roster, the separate sheet clipped behind the others. Ms. Calloway's clipboard got smudged, and every name is scrambled. Tap the letters in the right order to unscramble each camper. Stuck? Press <b>Give up</b> and the letters sort themselves out.</p>
 <div class="scr-board"><div class="scr-sheet">
-<p class="sheet-hd typed">CAMP APOGEE. ARRIVALS. (SMUDGED)</p>
-<p class="scr-score typed" id="scrScore"></p>
+<p class="sheet-hd typed">CAMP APOGEE. SCHOLARSHIP ROSTER. (SMUDGED)</p>
+<div class="scr-top"><p class="scr-score typed" id="scrScore"></p><span class="scr-sort"><button type="button" class="btn ghost small-btn" id="scrAZ">Sort A to Z</button><button type="button" class="btn ghost small-btn" id="scrMix">Mix up the order</button></span></div>
 <div id="scrList"></div>
 </div></div>
 <script>
 (function(){
-  var DATA=[["MAKAYLA BENNETT", "The girl at check-in. Her name has to be on this list somewhere."], ["AQUILA", "The group she's put in."], ["CABIN SEVEN", "Where she'll be sleeping."], ["CAMP APOGEE", "Where everything happens."], ["LOGBOOK", "What she packed without meaning to."], ["WHITE SANDS", "It doesn't melt."], ["PRETZEL", "Her enemy on the plane."]];
+  var DATA=[["MAKAYLA BENNETT", "From Boulder, Colorado."], ["MATEO VEGA", "From near Phoenix, Arizona."], ["PRIYA SHAH", "From Moore, Oklahoma."], ["ERIN CARTER", "From Beaufort, North Carolina."], ["DEE AMOS", "From Fresno, California."], ["JAVI FUENTES", "From Laredo, Texas."], ["SADIE HOLT", "From Bangor, Maine."], ["BEN MORALES", "From Albuquerque, New Mexico."], ["GRACE ODUYA", "From Columbus, Ohio."], ["NORA PIKE", "From Duluth, Minnesota."]];
   var list=document.getElementById("scrList"),score=document.getElementById("scrScore"),solved={},gaveUp={};
   function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
   function scramble(letters){var s,tries=0;do{s=shuffle(letters);tries++;}while(s.join("")===letters.join("")&&tries<20);return s;}
   function upd(){var n=Object.keys(solved).length,g=Object.keys(gaveUp).length;score.textContent="Solved: "+n+" of "+DATA.length+(g?"   Gave up: "+g:"");}
   DATA.forEach(function(d,idx){
     var ans=d[0],letters=ans.replace(/ /g,"").split("");
-    var row=document.createElement("div");row.className="scr-row";
-    var clue=document.createElement("p");clue.className="scr-clue";clue.textContent=(idx+1)+". "+d[1];row.appendChild(clue);
+    var row=document.createElement("div");row.className="scr-row";row.setAttribute("data-last",ans.split(" ").slice(-1)[0]+" "+ans.split(" ")[0]);
+    var clue=document.createElement("p");clue.className="scr-clue";clue.textContent=d[1];row.appendChild(clue);
     var slots=document.createElement("div");slots.className="scr-slots";
     var slotEls=[];
     ans.split(" ").forEach(function(word){var wg=document.createElement("span");wg.className="scr-word";word.split("").forEach(function(){var sl=document.createElement("button");sl.type="button";sl.className="scr-slot";sl.setAttribute("aria-label","empty slot");wg.appendChild(sl);slotEls.push(sl);});slots.appendChild(wg);});
@@ -69,7 +69,7 @@
     };});
     function check(){
       var guess=slotEls.map(function(s){return s.textContent;}).join("");
-      if(guess===letters.join("")){done=true;row.classList.add("good");msg.textContent=idx===0?"Found her! Cabin Seven. Aquila. Dinner's at five-thirty.":"Got it!";solved[idx]=1;tiles.innerHTML="";mix.disabled=true;give.disabled=true;upd();}
+      if(guess===letters.join("")){done=true;row.classList.add("good");msg.textContent=idx===0?"Found her! Cabin Seven. Aquila. Dinner's at five-thirty.":"Got it! Checked in.";solved[idx]=1;tiles.innerHTML="";mix.disabled=true;give.disabled=true;upd();}
       else{row.classList.remove("bad");void row.offsetWidth;row.classList.add("bad");msg.textContent="Not quite. Tap a letter up top to take it back.";}
     }
     mix.onclick=function(){if(done)return;var left=tileEls.filter(function(t){return !t.classList.contains("used");}).map(function(t){return t.textContent;});var used=filled.map(function(t){return t.textContent;});
@@ -82,10 +82,18 @@
       tileEls.forEach(function(t){t.classList.add("used");});
       slotEls.forEach(function(s){s.textContent="";s.classList.remove("full");});
       letters.forEach(function(ch,i){setTimeout(function(){slotEls[i].textContent=ch;slotEls[i].classList.add("full","scrpop");},90*i);});
-      setTimeout(function(){row.classList.add("revealed");tiles.innerHTML="";msg.textContent=idx===0?"There she is. The scholarship roster was on its own page.":"Unscrambled!";gaveUp[idx]=1;upd();},90*letters.length+150);
+      setTimeout(function(){row.classList.add("revealed");tiles.innerHTML="";msg.textContent=idx===0?"There she is. Cabin Seven. Aquila.":"Unscrambled! Checked in.";gaveUp[idx]=1;upd();},90*letters.length+150);
     };
     build(scramble(letters));
   });
+  function reorder(cmp){
+    var rows=Array.prototype.slice.call(list.children),first=rows.map(function(r){return r.getBoundingClientRect().top;});
+    var sorted=rows.slice().sort(cmp);sorted.forEach(function(r){list.appendChild(r);});
+    rows.forEach(function(r,i){var dy=first[i]-r.getBoundingClientRect().top;if(!dy)return;r.style.transition="none";r.style.transform="translateY("+dy+"px)";r.getBoundingClientRect();r.style.transition="transform .45s ease";r.style.transform="";});
+  }
+  document.getElementById("scrAZ").onclick=function(){reorder(function(a,b){return a.getAttribute("data-last")<b.getAttribute("data-last")?-1:1;});};
+  document.getElementById("scrMix").onclick=function(){var k={};Array.prototype.forEach.call(list.children,function(r){k[r.getAttribute("data-last")]=Math.random();});reorder(function(a,b){return k[a.getAttribute("data-last")]-k[b.getAttribute("data-last")];});};
+  document.getElementById("scrMix").click();
   upd();
 })();
 </script>

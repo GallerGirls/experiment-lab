@@ -278,3 +278,6 @@ details summary{cursor:pointer;font-weight:600;color:#C2381B}
 .scr-slots{gap:6px 16px}
 .scr-word{display:inline-flex;gap:6px;flex-wrap:nowrap}
 @media (max-width:520px){.scr-word{gap:4px}.scr-slot{width:26px;height:34px;font-size:17px}.scr-slots{gap:6px 10px}}
+.scr-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.scr-sort{display:flex;gap:8px}
+.scr-row{background:#FFFEF8;position:relative}
