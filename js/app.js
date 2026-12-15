@@ -1043,7 +1043,7 @@
   }
   function svErr(e) {
     const m = String(e && e.message || e);
-    return /permission|insufficient/i.test(m) ? "Your answers couldn't be saved yet. The survey is still being set up. Please try again later." : m;
+    return /permission|insufficient|wasn.t allowed/i.test(m) ? "Your answers couldn't be saved yet. The survey is still being set up. Please try again later." : m;
   }
   function pageSurvey(a, b) {
     if (a === "preview") { sessionStorage.setItem("tessera-survey-preview", "1"); go("#/survey"); return; }
