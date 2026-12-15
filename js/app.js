@@ -1041,6 +1041,10 @@
       st.done[section] = new Date().toISOString(); svSave(st); after();
     });
   }
+  function svErr(e) {
+    const m = String(e && e.message || e);
+    return /permission|insufficient/i.test(m) ? "Your answers couldn't be saved yet. The survey is still being set up. Please try again later." : m;
+  }
   function pageSurvey(a, b) {
     if (a === "preview") { sessionStorage.setItem("tessera-survey-preview", "1"); go("#/survey"); return; }
     const live = svLive(), st = svState();
@@ -1064,7 +1068,7 @@
     btn.addEventListener("click", () => {
       msg.replaceChildren();
       if (!ok.checked) { msg.append(errorBox("Please check the box to show a parent or guardian said you can take this survey.")); ok.focus(); return; }
-      svSubmit(btn, "about", store, () => pageSurvey()).catch(e => msg.replaceChildren(errorBox(e.message)));
+      svSubmit(btn, "about", store, () => pageSurvey()).catch(e => msg.replaceChildren(errorBox(svErr(e))));
     });
     render(h("div", { class: "narrow" }, ...svHeader("About you"),
       h("p", {}, "Before the chapter questions, tell us a little about yourself. You only do this once. We don't ask for your name, email, school, or where you live, so please don't type them anywhere."),
@@ -1091,7 +1095,7 @@
         render(h("div", { class: "narrow panel" }, ...svHeader("Thank you!"),
           h("p", {}, "Your answers for " + sec.title + " were sent. They really help us make the book better."),
           h("div", { class: "hero-actions" }, nextK ? h("a", { class: "btn", href: "#/survey/" + nextK }, "Next: " + SV.sections[nextK].title) : null, h("a", { class: "btn ghost", href: "#/survey" }, "All survey sections"))));
-      }).catch(e => msg.replaceChildren(errorBox(e.message)));
+      }).catch(e => msg.replaceChildren(errorBox(svErr(e))));
     });
     render(h("div", { class: "narrow" }, ...svHeader(sec.title),
       h("p", {}, "For each one, pick the answer that fits best. 1 means not at all, 5 means totally."),
