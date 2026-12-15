@@ -299,3 +299,36 @@ details summary{cursor:pointer;font-weight:600;color:#C2381B}
 .lt-clock.warn{background:#C2381B}
 .lt-pad{display:grid;grid-template-columns:repeat(3,64px);gap:6px;justify-content:center;margin-top:12px}
 .lt-pad button{padding:12px 0;font-size:18px;touch-action:none;user-select:none;-webkit-user-select:none}
+/* PAGE-COLORS START */
+.t-index{--c:#FF5A36;--c-dk:#B84127;--c-soft:#FFEBE7;--accent:#FF5A36}
+.t-pretzel-man{--c:#E07A1F;--c-dk:#A15816;--c-soft:#FBEFE4;--accent:#E07A1F}
+.t-logbook{--c:#2F5DA8;--c-dk:#224379;--c-soft:#E6ECF5;--accent:#2F5DA8}
+.t-glider-takeoff{--c:#1F9BD1;--c-dk:#167096;--c-soft:#E4F3F9;--accent:#1F9BD1}
+.t-camp-map{--c:#2E8B57;--c-dk:#21643F;--c-soft:#E6F1EB;--accent:#2E8B57}
+.t-welcome-packet{--c:#0F9AA6;--c-dk:#0B6F78;--c-soft:#E2F3F4;--accent:#0F9AA6}
+.t-white-sands{--c:#A87420;--c-dk:#795417;--c-soft:#F5EEE4;--accent:#A87420}
+.t-archives{--c:#7A5236;--c-dk:#583B27;--c-soft:#EFEAE7;--accent:#7A5236}
+.t-envelope{--c:#C2417A;--c-dk:#8C2F58;--c-soft:#F8E8EF;--accent:#C2417A}
+.t-roster{--c:#7C4DD6;--c-dk:#59379A;--c-soft:#EFEAFA;--accent:#7C4DD6}
+.t-van-ride{--c:#D62F2F;--c-dk:#9A2222;--c-soft:#FAE6E6;--accent:#D62F2F}
+.t-introduce{--c:#6B8E23;--c-dk:#4D6619;--c-soft:#EDF1E5;--accent:#6B8E23}
+.t-boarding-pass{--c:#4338CA;--c-dk:#302891;--c-soft:#E8E7F9;--accent:#4338CA}
+.t-airport-chat{--c:#5B6B82;--c-dk:#424D5E;--c-soft:#EBEDF0;--accent:#5B6B82}
+body[class*="t-"] header.top{border-bottom:6px solid var(--c);background:linear-gradient(120deg,var(--dark2) 55%,var(--c-dk))}
+body[class*="t-"] main{background:linear-gradient(180deg,var(--c-soft),rgba(255,255,255,0) 320px)}
+body.white[class*="t-"] main{background:none}
+body[class*="t-"] main h1{position:relative;padding-bottom:12px}
+body[class*="t-"] main h1::after{content:"";position:absolute;left:0;bottom:0;width:64px;height:6px;border-radius:3px;background:var(--c)}
+body[class*="t-"] main h2{color:var(--c-dk)}
+body[class*="t-"] .tag:not(.hold){background:var(--c-soft);color:var(--c-dk)}
+body[class*="t-"] .back{color:var(--c-dk)}
+body[class*="t-"] .btn:not(.ghost){background:var(--c)}
+body[class*="t-"] .btn.ghost{color:var(--c-dk);border-color:var(--c);background:#fff}
+body.white[class*="t-"] main h1::after{display:none}
+body[class*="t-"] .card{border-color:color-mix(in srgb,var(--c) 22%,var(--line))}
+.tile[class*="t-"]{border-top:6px solid var(--c);position:relative;transition:transform .15s,box-shadow .15s}
+.tile[class*="t-"]:hover{box-shadow:0 12px 26px -16px var(--c);border-color:var(--c)}
+.tile[class*="t-"] .tag{background:var(--c-soft)!important;color:var(--c-dk)!important}
+.tile[class*="t-"] b{color:var(--ink)}
+.tile[class*="t-"]::after{content:"";position:absolute;right:16px;top:18px;width:12px;height:12px;border-radius:50%;background:var(--c)}
+/* PAGE-COLORS END */
