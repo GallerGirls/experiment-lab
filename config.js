@@ -36,6 +36,11 @@ window.SITE_CONFIG = {
   RECAPTCHA_SITE_KEY: "6LeMY0AuAAAAAH-h9j3Kp0viZRtZG5ouxktQFRFM",
   RECAPTCHA_TYPE: "enterprise",
 
+  // Reader survey for The Tessera Files. A section opens to the public only when its id is in this list.
+  // Ids: "file0", "ch1", "ch2", "ch3", "ch4", "ch5", "ch6", "ch7", "final". The About You page opens with the first one.
+  // Open a chapter's survey only once that revised chapter is live. Test anytime at #/survey/preview.
+  SURVEY_LIVE: [],
+
   // Upload limits (the security rules enforce the same limits on the server)
   MAX_FILES: 4,
   MAX_VIDEO_MB: 50,

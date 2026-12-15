@@ -250,3 +250,32 @@ button.photo-choice:hover { border-color: var(--ink); background: #fff; }
 .exp-nav-btn:hover{transform:translateY(-2px)}
 .exp-nav-btn small{display:block;color:var(--ink-soft);font-size:12.5px;margin-bottom:2px}
 .exp-nav-btn b{font-family:var(--head);font-size:16px;line-height:1.25}
+/* reader survey */
+.sv-consent{display:flex;gap:10px;align-items:flex-start;background:#FFF4D6;border:1px solid #F0D58A;border-radius:12px;padding:12px 14px;margin:14px 0;font-weight:600}
+.sv-consent input{width:22px;height:22px;flex:none;margin-top:1px}
+.sv-form h2{margin:26px 0 6px}
+.sv-q{border:1px solid var(--line);border-radius:12px;padding:12px 14px 14px;margin:12px 0;background:var(--card)}
+.sv-q.answered{border-color:#9FD3B5}
+.sv-q legend{font-weight:600;padding:0 4px;font-size:16.5px}
+.sv-scale{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.sv-pill{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1.5px solid var(--line);border-radius:10px;padding:8px 4px;cursor:pointer;text-align:center;background:#fff;min-height:54px}
+.sv-pill input{position:absolute;opacity:0;pointer-events:none}
+.sv-pill b{font-family:var(--head);font-size:18px}
+.sv-pill span{font-size:12.5px;color:var(--ink-soft);line-height:1.2}
+.sv-pill:has(input:checked){border-color:var(--accent);background:#FFF0EB}
+.sv-pill:has(input:checked) span{color:var(--ink)}
+.sv-pill:has(input:focus-visible){outline:3px solid #8FB7FF;outline-offset:2px}
+.sv-opts{display:flex;flex-wrap:wrap;gap:6px}
+.sv-pill.opt{min-height:0;padding:8px 14px;flex-direction:row}
+.sv-pill.opt span{font-size:15px;color:var(--ink)}
+.sv-stars{display:flex;gap:4px}
+.sv-star{font-size:34px;line-height:1;background:none;border:0;color:#D5D9E2;cursor:pointer;padding:2px}
+.sv-star.on{color:#F5B301}
+.sv-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.sv-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);text-decoration:none;color:var(--ink)}
+.sv-item span{font-weight:600;color:var(--accent)}
+.sv-item.done span{color:#1F8A5B}
+.sv-tbl{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
+.sv-tbl th,.sv-tbl td{border:1px solid var(--line);padding:6px 8px;text-align:left}
+@media (max-width:560px){.sv-pill span{font-size:11px}.sv-scale{gap:4px}}
+.sv-q legend{float:left;width:100%;padding:0;margin:0 0 10px}.sv-q legend + *{clear:both}

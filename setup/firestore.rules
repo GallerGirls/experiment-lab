@@ -139,6 +139,24 @@ service cloud.firestore {
     // Written feedback anyone can send without an account (often kids).
     // No real names: kids pick a STEM name made from set words. Text with an email address or 7+ digits in a row is refused.
     // Only admins can read, update, or delete it.
+    // Reader survey for The Tessera Files. Anonymous: anyone can add answers, only admins can read or delete.
+    // Question ids are listed here so nothing else can be stored. The same ids are in js/survey-data.js.
+    match /surveyResponses/{rid} {
+      allow create: if request.resource.data.keys().hasOnly(['anonId', 'section', 'answers', 'reverse', 'role', 'age', 'preview', 'v', 'createdAt'])
+        && request.resource.data.anonId is string && request.resource.data.anonId.matches('[a-z0-9]{24}')
+        && request.resource.data.section in ['about', 'file0', 'ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'ch7', 'final']
+        && request.resource.data.answers is map && request.resource.data.answers.size() <= 40
+        && request.resource.data.answers.keys().hasOnly(['about_q01', 'about_q02', 'about_q03', 'about_q04', 'about_q05', 'about_q06', 'about_q07', 'about_q08', 'about_q09', 'about_q10', 'every_q01', 'every_q02', 'every_q03', 'every_q04', 'every_q05', 'every_q06', 'every_q07', 'every_q08', 'every_q09', 'every_q10', 'file0_q01', 'file0_q02', 'file0_q03', 'file0_q04', 'file0_q05', 'file0_q06', 'file0_q07', 'file0_q08', 'file0_q09', 'file0_q10', 'file0_q11', 'file0_q12', 'file0_q13', 'file0_q14', 'ch1_q01', 'ch1_q02', 'ch1_q03', 'ch1_q04', 'ch1_q05', 'ch1_q06', 'ch1_q07', 'ch1_q08', 'ch1_q09', 'ch1_q10', 'ch1_q11', 'ch1_q12', 'ch1_q13', 'ch1_q14', 'ch1_q15', 'ch1_q16', 'ch1_q17', 'ch2_q01', 'ch2_q02', 'ch2_q03', 'ch2_q04', 'ch2_q05', 'ch2_q06', 'ch2_q07', 'ch2_q08', 'ch2_q09', 'ch2_q10', 'ch2_q11', 'ch2_q12', 'ch2_q13', 'ch2_q14', 'ch2_q15', 'ch2_q16', 'ch2_q17', 'ch2_q18', 'ch2_q19', 'ch2_q20', 'ch3_q01', 'ch3_q02', 'ch3_q03', 'ch3_q04', 'ch3_q05', 'ch3_q06', 'ch3_q07', 'ch3_q08', 'ch3_q09', 'ch3_q10', 'ch3_q11', 'ch3_q12', 'ch3_q13', 'ch3_q14', 'ch3_q15', 'ch3_q16', 'ch3_q17', 'ch3_q18', 'ch3_q19', 'ch3_q20', 'ch4_q01', 'ch4_q02', 'ch4_q03', 'ch4_q04', 'ch4_q05', 'ch4_q06', 'ch4_q07', 'ch4_q08', 'ch4_q09', 'ch4_q10', 'ch4_q11', 'ch4_q12', 'ch4_q13', 'ch4_q14', 'ch4_q15', 'ch4_q16', 'ch4_q17', 'ch4_q18', 'ch5_q01', 'ch5_q02', 'ch5_q03', 'ch5_q04', 'ch5_q05', 'ch5_q06', 'ch5_q07', 'ch5_q08', 'ch5_q09', 'ch5_q10', 'ch5_q11', 'ch5_q12', 'ch5_q13', 'ch5_q14', 'ch5_q15', 'ch5_q16', 'ch5_q17', 'ch5_q18', 'ch5_q19', 'ch5_q20', 'ch5_q21', 'ch6_q01', 'ch6_q02', 'ch6_q03', 'ch6_q04', 'ch6_q05', 'ch6_q06', 'ch6_q07', 'ch6_q08', 'ch6_q09', 'ch6_q10', 'ch6_q11', 'ch6_q12', 'ch6_q13', 'ch6_q14', 'ch6_q15', 'ch6_q16', 'ch6_q17', 'ch7_q01', 'ch7_q02', 'ch7_q03', 'ch7_q04', 'ch7_q05', 'ch7_q06', 'ch7_q07', 'ch7_q08', 'ch7_q09', 'ch7_q10', 'ch7_q11', 'ch7_q12', 'ch7_q13', 'ch7_q14', 'ch7_q15', 'ch7_q16', 'final_q01', 'final_q02', 'final_q03', 'final_q04', 'final_q05', 'final_q06', 'final_q07', 'final_q08', 'final_q09', 'final_q10', 'final_q11', 'final_q12', 'final_q13', 'final_q14', 'final_q15', 'final_q16', 'final_q17', 'final_q18', 'final_q19', 'final_q20', 'final_q21'])
+        && request.resource.data.reverse is list && request.resource.data.reverse.size() <= 10
+        && (request.resource.data.role == null || request.resource.data.role in ["A kid reader", "A parent", "A teacher", "Other"])
+        && (request.resource.data.age == null || request.resource.data.age in ["10 or younger", "11", "12", "13", "14", "15 or older", "Adult"])
+        && request.resource.data.preview is bool
+        && request.resource.data.v == 1
+        && request.resource.data.createdAt == request.time;
+      allow read, delete: if isAdmin();
+      allow update: if false;
+    }
+
     match /publicFeedback/{fbId} {
       function cleanText(v) {
         return v == null || (v is string && v.size() <= 2000

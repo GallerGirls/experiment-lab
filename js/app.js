@@ -897,6 +897,7 @@
       : "Nothing is older than " + RETENTION_YEARS + " years, so there's nothing to clean up yet.");
     render(h("h1", {}, "Feedback inbox"), stats, consentPanel, retention, h("div", { class: "toolbar" }, fExp, fStatus, fShare, fStem, csv), listBox);
     drawConsents(); draw();
+    svAdminPanel().then(p => app.append(p)).catch(() => {});
   }
 
   function pagePrivacy() {
@@ -913,6 +914,8 @@
       h("p", {}, "Anyone can download the experiment instructions without an account. We don't ask for anything to download them, and the site doesn't use ads, analytics, or tracking cookies."),
       h("h2", {}, "Written feedback without an account"),
       h("p", {}, "Anyone, including kids, can send written feedback without an account. We ask for the experiment, how it went, optionally an age range, and a STEM name. A STEM name is made only from science words and a number (like Curious Comet 27), so it can't be a real name. It lets us see when feedback comes from the same kid. The site gives each visitor a STEM name on their first visit and remembers it only on their own device (in the browser), so the same kid keeps the same name across the site. It's only sent to us when they send feedback, and we never use it to contact anyone. The form reminds kids not to type their name, school, email, phone number, or where they live, and the site automatically blanks out anything that looks like an email address or phone number before it's saved. If anything personal still gets through, we delete it. We never publish this feedback as written. We may describe what testers found in general terms."),
+      h("h2", {}, "The reader survey"),
+      h("p", {}, "Readers of The Tessera Files can answer a short survey about each chapter, without an account. It's anonymous. We ask who's answering (kid, parent, teacher), an age group, a grade, and reading habits, then multiple-choice and 1 to 5 ratings about the chapter. There are no boxes to type in. A parent or guardian has to say it's OK before a kid starts. The site makes a random code and keeps it only in that browser so we can see how one reader felt across chapters. It isn't a name, it isn't used to contact anyone, and it isn't shared or used for ads. To start over with a new code, clear the site's data in your browser."),
       h("h2", {}, "Only grown-ups have accounts"),
       h("p", {}, "To send photos or videos, a parent, guardian, or teacher makes the account, confirms their email, gives permission, and does all the uploading. Kids never get their own login and never give us their email or full name."),
       h("h2", {}, "What we collect and why"),
@@ -963,6 +966,193 @@
 
   function pageNotFound() { render(h("h1", {}, "Page not found"), h("p", {}, h("a", { href: "#/" }, "Back home"))); }
 
+  // ---------- reader survey (The Tessera Files, Book 1 opening) ----------
+  // Anonymous: no names, emails, schools, cities, photos, or location. A random ID stays in this browser
+  // so one reader's answers across chapters can be linked. Sections open only when listed in SURVEY_LIVE.
+  const SV = window.SURVEY || { order: [], sections: {} };
+  const SV_KEY = "tessera-survey-v1";
+  const SV_SCALE = ["Not at all", "A little", "Somewhat", "Mostly", "Totally"];
+  const SV_CHAPTERS = SV.order.filter(k => k !== "about" && k !== "every");
+  function svState() {
+    let s = null; try { s = JSON.parse(localStorage.getItem(SV_KEY)); } catch (e) { s = null; }
+    if (!s || !s.id) {
+      const a = new Uint8Array(12); (window.crypto || window.msCrypto).getRandomValues(a);
+      s = { id: Array.from(a, b => b.toString(36).padStart(2, "0")).join("").slice(0, 24), done: {}, about: null };
+      try { localStorage.setItem(SV_KEY, JSON.stringify(s)); } catch (e) { /* private browsing */ }
+    }
+    s.done = s.done || {};
+    return s;
+  }
+  function svSave(s) { try { localStorage.setItem(SV_KEY, JSON.stringify(s)); } catch (e) { /* private browsing */ } }
+  const svPreview = () => sessionStorage.getItem("tessera-survey-preview") === "1";
+  const svLive = () => svPreview() ? SV_CHAPTERS.slice() : SV_CHAPTERS.filter(k => (CFG.SURVEY_LIVE || []).indexOf(k) >= 0);
+
+  function svQuestion(q, store) {
+    const name = "q_" + q.id;
+    const wrap = h("fieldset", { class: "sv-q" }, h("legend", {}, q.text));
+    const set = (v) => { store[q.id] = v; wrap.classList.add("answered"); };
+    if (q.type === "rating") {
+      const row = h("div", { class: "sv-scale" });
+      SV_SCALE.forEach((lab, i) => {
+        const input = h("input", { type: "radio", name, value: String(i + 1), onchange: () => set(i + 1) });
+        row.append(h("label", { class: "sv-pill" }, input, h("b", {}, String(i + 1)), h("span", {}, lab)));
+      });
+      wrap.append(row);
+    } else if (q.type === "stars") {
+      const row = h("div", { class: "sv-stars", role: "radiogroup", "aria-label": q.text });
+      const btns = [];
+      for (let i = 1; i <= 5; i++) {
+        const b = h("button", { type: "button", class: "sv-star", role: "radio", "aria-checked": "false", "aria-label": i + " star" + (i > 1 ? "s" : "") }, "★");
+        b.addEventListener("click", () => { set(i); btns.forEach((x, k) => { x.classList.toggle("on", k < i); x.setAttribute("aria-checked", k === i - 1 ? "true" : "false"); }); });
+        btns.push(b); row.append(b);
+      }
+      wrap.append(row);
+    } else {
+      const multi = q.type === "multi";
+      const row = h("div", { class: "sv-opts" });
+      q.options.forEach(o => {
+        const input = h("input", { type: multi ? "checkbox" : "radio", name, value: o });
+        input.addEventListener("change", () => {
+          if (multi) { const picked = Array.from(row.querySelectorAll("input:checked")).map(x => x.value); if (picked.length) set(picked); else { delete store[q.id]; wrap.classList.remove("answered"); } }
+          else set(o);
+        });
+        row.append(h("label", { class: "sv-pill opt" }, input, h("span", {}, o)));
+      });
+      if (multi) wrap.append(h("p", { class: "hint", style: { margin: "0 0 6px" } }, "Pick all that apply."));
+      wrap.append(row);
+    }
+    return wrap;
+  }
+  function svHeader(sub) {
+    return [
+      svPreview() ? h("div", { class: "callout small" }, h("b", {}, "Preview mode. "), "Every section is open and answers are marked as tests, so they're left out of the results. ", h("a", { href: "#/survey", onclick: () => sessionStorage.removeItem("tessera-survey-preview") }, "Leave preview")) : null,
+      h("p", { class: "kicker", style: { margin: "0 0 4px" } }, "The Tessera Files · Book 1"),
+      h("h1", {}, sub)
+    ];
+  }
+  async function svSubmit(btn, section, store, after) {
+    const st = svState();
+    const qs = (section === "about" ? [] : SV.sections.every.qs).concat(SV.sections[section].qs);
+    const answers = {}; qs.forEach(q => { if (store[q.id] != null) answers[q.id] = store[q.id]; });
+    const reverse = qs.filter(q => q.reverse).map(q => q.id);
+    await busy(btn, "Sending...", async () => {
+      await B.sendSurvey({ anonId: st.id, section, answers, reverse, role: section === "about" ? answers.about_q01 : st.about && st.about.role, age: section === "about" ? answers.about_q02 : st.about && st.about.age, preview: svPreview() });
+      if (section === "about") st.about = { role: answers.about_q01 || null, age: answers.about_q02 || null };
+      st.done[section] = new Date().toISOString(); svSave(st); after();
+    });
+  }
+  function pageSurvey(a, b) {
+    if (a === "preview") { sessionStorage.setItem("tessera-survey-preview", "1"); go("#/survey"); return; }
+    const live = svLive(), st = svState();
+    if (!live.length) { render(h("div", { class: "narrow panel" }, ...svHeader("Reader survey"), h("p", {}, "The reader survey isn't open yet. Check back soon!"), h("a", { class: "btn", href: "#/" }, "Back home"))); return; }
+    if (!st.about) return svAbout();
+    if (a && live.indexOf(a) >= 0) return svChapter(a);
+    // list of open sections
+    const list = h("div", { class: "sv-list" }, ...live.map(k => {
+      const done = !!st.done[k];
+      return h("a", { class: "sv-item" + (done ? " done" : ""), href: done ? null : "#/survey/" + k }, h("b", {}, SV.sections[k].title), h("span", {}, done ? "✔ Done. Thank you!" : "Start"));
+    }));
+    render(h("div", { class: "narrow" }, ...svHeader("Reader survey"),
+      h("p", {}, "Pick a chapter you've finished reading. There are no right or wrong answers. Tell us what you really think, because that's how we make the book better."),
+      list, h("p", { class: "small muted", style: { marginTop: "16px" } }, "This survey is anonymous. We never ask for your name, email, school, or where you live. ", h("a", { href: "#/privacy" }, "Privacy and parent info"))));
+  }
+  function svAbout() {
+    const store = {};
+    const ok = h("input", { type: "checkbox", id: "svOk" });
+    const msg = h("div");
+    const btn = h("button", { class: "btn", type: "button" }, "Start the survey");
+    btn.addEventListener("click", () => {
+      msg.replaceChildren();
+      if (!ok.checked) { msg.append(errorBox("Please check the box to show a parent or guardian said you can take this survey.")); ok.focus(); return; }
+      svSubmit(btn, "about", store, () => pageSurvey()).catch(e => msg.replaceChildren(errorBox(e.message)));
+    });
+    render(h("div", { class: "narrow" }, ...svHeader("About you"),
+      h("p", {}, "Before the chapter questions, tell us a little about yourself. You only do this once. We don't ask for your name, email, school, or where you live, so please don't type them anywhere."),
+      h("label", { class: "sv-consent" }, ok, h("span", {}, "A parent or guardian said I can take this survey.")),
+      h("div", { class: "sv-form" }, ...SV.sections.about.qs.map(q => svQuestion(q, store))),
+      msg, h("div", { class: "hero-actions" }, btn)));
+  }
+  function svChapter(k) {
+    const st = svState();
+    if (st.done[k]) { go("#/survey"); return; }
+    const store = {};
+    const sec = SV.sections[k];
+    const msg = h("div");
+    const btn = h("button", { class: "btn", type: "button" }, "Send my answers");
+    const form = h("div", { class: "sv-form" },
+      h("h2", {}, "Every chapter"), ...SV.sections.every.qs.map(q => svQuestion(q, store)),
+      h("h2", {}, "About " + sec.title), ...sec.qs.map(q => svQuestion(q, store)));
+    btn.addEventListener("click", () => {
+      const total = SV.sections.every.qs.length + sec.qs.length, n = Object.keys(store).length;
+      msg.replaceChildren();
+      if (n < total && !btn.dataset.warned) { btn.dataset.warned = "1"; msg.append(h("div", { class: "callout small" }, "You skipped " + (total - n) + " question" + (total - n > 1 ? "s" : "") + ". That's OK! Press Send again if you're done, or scroll up to answer them.")); return; }
+      svSubmit(btn, k, store, () => {
+        const nextK = svLive().find(x => !svState().done[x]);
+        render(h("div", { class: "narrow panel" }, ...svHeader("Thank you!"),
+          h("p", {}, "Your answers for " + sec.title + " were sent. They really help us make the book better."),
+          h("div", { class: "hero-actions" }, nextK ? h("a", { class: "btn", href: "#/survey/" + nextK }, "Next: " + SV.sections[nextK].title) : null, h("a", { class: "btn ghost", href: "#/survey" }, "All survey sections"))));
+      }).catch(e => msg.replaceChildren(errorBox(e.message)));
+    });
+    render(h("div", { class: "narrow" }, ...svHeader(sec.title),
+      h("p", {}, "For each one, pick the answer that fits best. 1 means not at all, 5 means totally."),
+      form, msg, h("div", { class: "hero-actions" }, btn, h("a", { class: "btn ghost", href: "#/survey" }, "Back"))));
+  }
+
+  // admin: survey results panel with CSV exports grouped by chapter and age
+  async function svAdminPanel() {
+    const box = h("section", { class: "panel", id: "survey-results" });
+    let rows = [];
+    try { rows = await B.listSurvey(); } catch (e) { box.append(h("h2", {}, "Reader survey"), errorBox(e.message)); return box; }
+    const qById = {}; SV.order.forEach(k => SV.sections[k].qs.forEach(q => { qById[q.id] = Object.assign({ section: k }, q); }));
+    const incl = h("input", { type: "checkbox" });
+    const body = h("div");
+    const esc = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+    const dl = (name, lines) => { const a = h("a", { href: URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" })), download: name }); document.body.append(a); a.click(); a.remove(); };
+    const sectionOrder = ["about"].concat(SV_CHAPTERS);
+    const ageOf = (r) => r.age || "Unknown";
+    function use() { return rows.filter(r => incl.checked || !r.preview); }
+    function draw() {
+      const R = use(), byS = {};
+      R.forEach(r => { (byS[r.section] = byS[r.section] || []).push(r); });
+      const readers = new Set(R.map(r => r.anonId)).size;
+      body.replaceChildren(
+        h("p", {}, R.length + " survey submissions from " + readers + " anonymous reader" + (readers === 1 ? "" : "s") + "."),
+        h("table", { class: "sv-tbl" }, h("tr", {}, h("th", {}, "Section"), h("th", {}, "Responses"), h("th", {}, "Every-chapter: wanted to keep reading (avg)")),
+          ...sectionOrder.map(k => { const list = byS[k] || []; const vals = list.map(r => r.answers && r.answers.every_q01).filter(v => typeof v === "number");
+            return h("tr", {}, h("td", {}, SV.sections[k].title), h("td", {}, String(list.length)), h("td", {}, vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2) : "")); })));
+    }
+    const rawBtn = h("button", { class: "btn ghost small", type: "button" }, "Download every answer (CSV)");
+    rawBtn.addEventListener("click", () => {
+      const lines = [["anon_id", "chapter", "question_id", "question", "type", "low_is_good", "answer", "reader_role", "reader_age", "date", "preview"].join(",")];
+      use().forEach(r => Object.entries(r.answers || {}).forEach(([qid, v]) => { const q = qById[qid] || {};
+        lines.push([r.anonId, SV.sections[r.section] ? SV.sections[r.section].title : r.section, qid, q.text, q.type, (r.reverse || []).indexOf(qid) >= 0 ? "yes" : "no", Array.isArray(v) ? v.join("; ") : v, r.role, r.age, r.created_at, r.preview ? "yes" : "no"].map(esc).join(",")); }));
+      dl("tessera-survey-answers.csv", lines);
+    });
+    const sumBtn = h("button", { class: "btn ghost small", type: "button" }, "Download summary by chapter and age (CSV)");
+    sumBtn.addEventListener("click", () => {
+      const agg = {};
+      use().forEach(r => Object.entries(r.answers || {}).forEach(([qid, v]) => { const q = qById[qid]; if (!q) return;
+        [ageOf(r), "All ages"].forEach(age => { const key = r.section + "|" + qid + "|" + age;
+          const a = agg[key] = agg[key] || { section: r.section, q, age, n: 0, sum: 0, counts: {} }; a.n++;
+          if (typeof v === "number") a.sum += v; (Array.isArray(v) ? v : [v]).forEach(x => { a.counts[x] = (a.counts[x] || 0) + 1; }); }); }));
+      const lines = [["chapter", "question_id", "question", "type", "low_is_good", "reader_age", "responses", "average_1_to_5", "answer_counts"].join(",")];
+      const ages = ["All ages", "10 or younger", "11", "12", "13", "14", "15 or older", "Adult", "Unknown"];
+      Object.values(agg).sort((x, y) => sectionOrder.indexOf(x.section) - sectionOrder.indexOf(y.section) || x.q.id.localeCompare(y.q.id) || ages.indexOf(x.age) - ages.indexOf(y.age)).forEach(a => {
+        const numeric = a.q.type === "rating" || a.q.type === "stars";
+        lines.push([SV.sections[a.section].title, a.q.id, a.q.text, a.q.type, a.q.reverse ? "yes" : "no", a.age, a.n, numeric ? (a.sum / a.n).toFixed(2) : "", Object.entries(a.counts).map(([k2, c]) => k2 + ": " + c).join("; ")].map(esc).join(","));
+      });
+      dl("tessera-survey-summary.csv", lines);
+    });
+    incl.addEventListener("change", draw);
+    box.append(h("h2", {}, "Reader survey (The Tessera Files)"),
+      h("p", { class: "small muted" }, "Open sections: " + ((CFG.SURVEY_LIVE || []).map(k => SV.sections[k] ? SV.sections[k].title : k).join(", ") || "none yet") + ". Preview link for testing: " + location.origin + location.pathname + "#/survey/preview"),
+      h("label", { class: "small", style: { display: "flex", gap: "8px", alignItems: "center" } }, incl, "Include preview (test) answers"),
+      body, h("div", { class: "toolbar" }, rawBtn, sumBtn),
+      h("p", { class: "small muted" }, "In the spreadsheets, low_is_good = yes marks the problem-check questions, where a LOW score is the good result."));
+    draw();
+    return box;
+  }
+
   // ---------- router ----------
   async function route() {
     await renderNav();
@@ -982,6 +1172,7 @@
       if (p === "stem-name") return pageStemName(a);
       if (p === "not-you") { showWelcome("ask"); return pageHome(); }
       if (p === "admin") return pageAdmin();
+      if (p === "survey") return pageSurvey(a, parts[2]);
       pageNotFound();
     } catch (e) {
       render(h("h1", {}, "Something went wrong"), errorBox(e.message), h("a", { class: "btn", href: "#/" }, "Back home"));

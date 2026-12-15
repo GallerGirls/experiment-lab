@@ -318,7 +318,19 @@
         const snap = await F.getDocs(F.collection(db, "publicFeedback"));
         return snap.docs.map(d => shapePublic(d.id, d.data()));
       }),
-      deletePublicFeedback: wrap(async (id) => { await F.deleteDoc(F.doc(db, "publicFeedback", id)); })
+      deletePublicFeedback: wrap(async (id) => { await F.deleteDoc(F.doc(db, "publicFeedback", id)); }),
+      // ---- reader survey (anonymous, no account) ----
+      sendSurvey: wrap(async (r) => {
+        await F.addDoc(F.collection(db, "surveyResponses"), {
+          anonId: r.anonId, section: r.section, answers: r.answers, reverse: r.reverse,
+          role: r.role || null, age: r.age || null, preview: !!r.preview, v: 1, createdAt: F.serverTimestamp()
+        });
+      }),
+      listSurvey: wrap(async () => {
+        const snap = await F.getDocs(F.collection(db, "surveyResponses"));
+        return snap.docs.map(d => { const x = d.data(); return Object.assign({ id: d.id }, x, { created_at: x.createdAt && x.createdAt.toDate ? x.createdAt.toDate().toISOString() : new Date().toISOString() }); });
+      }),
+      deleteSurvey: wrap(async (id) => { await F.deleteDoc(F.doc(db, "surveyResponses", id)); })
     };
   }
 
@@ -447,7 +459,10 @@
         save();
       },
       async listPublicFeedback() { return load().publicFb.slice(); },
-      async deletePublicFeedback(pid) { const d = load(); d.publicFb = d.publicFb.filter(x => x.id !== pid); save(); }
+      async deletePublicFeedback(pid) { const d = load(); d.publicFb = d.publicFb.filter(x => x.id !== pid); save(); },
+      async sendSurvey(r) { const d = load(); d.survey = d.survey || []; await wait(150); d.survey.push(Object.assign({ id: id(), created_at: new Date().toISOString(), v: 1 }, r, { preview: !!r.preview })); save(); },
+      async listSurvey() { return (load().survey || []).slice(); },
+      async deleteSurvey(sid) { const d = load(); d.survey = (d.survey || []).filter(x => x.id !== sid); save(); }
     };
     return api;
   }
