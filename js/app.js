@@ -973,6 +973,9 @@
   const SV_KEY = "tessera-survey-v1";
   const SV_SCALE = ["Not at all", "A little", "Somewhat", "Mostly", "Totally"];
   const SV_CHAPTERS = SV.order.filter(k => k !== "about" && k !== "every");
+  const SV_BADGE = { about: "Hi", file0: "0", ch1: "1", ch2: "2", ch3: "3", ch4: "4", ch5: "5", ch6: "6", ch7: "7", final: "★" };
+  const SV_BLURB = { about: "A few quick questions about you", file0: "The file that starts it all", final: "Your thoughts on the whole opening" };
+  const svBlurb = (k) => SV_BLURB[k] || (SV.sections[k].title.indexOf("Classified") >= 0 ? "Plus Classified File 001" : "Questions about this chapter");
   function svState() {
     let s = null; try { s = JSON.parse(localStorage.getItem(SV_KEY)); } catch (e) { s = null; }
     if (!s || !s.id) {
@@ -1023,7 +1026,12 @@
     }
     return wrap;
   }
-  function svHeader(sub) {
+  function svHeader(sub, k) {
+    if (k) return [
+      svPreview() ? h("div", { class: "callout small" }, h("b", {}, "Preview mode. "), "Answers are marked as tests. ", h("a", { href: "#/survey", onclick: () => sessionStorage.removeItem("tessera-survey-preview") }, "Leave preview")) : null,
+      h("div", { class: "sv-hero" }, h("i", { class: "sv-badge big", "aria-hidden": "true" }, SV_BADGE[k]),
+        h("div", {}, h("p", { class: "sv-hero-kick" }, "The Tessera Files · Book 1 survey"), h("h1", {}, sub)))
+    ];
     return [
       svPreview() ? h("div", { class: "callout small" }, h("b", {}, "Preview mode. "), "Every section is open and answers are marked as tests, so they're left out of the results. ", h("a", { href: "#/survey", onclick: () => sessionStorage.removeItem("tessera-survey-preview") }, "Leave preview")) : null,
       h("p", { class: "kicker", style: { margin: "0 0 4px" } }, "The Tessera Files · Book 1"),
@@ -1054,7 +1062,10 @@
     // list of open sections
     const list = h("div", { class: "sv-list" }, ...live.map(k => {
       const done = !!st.done[k];
-      return h("a", { class: "sv-item" + (done ? " done" : ""), href: done ? null : "#/survey/" + k }, h("b", {}, SV.sections[k].title), h("span", {}, done ? "✔ Done. Thank you!" : "Start"));
+      return h("a", { class: "sv-item sv-t-" + k + (done ? " done" : ""), href: done ? null : "#/survey/" + k },
+        h("i", { class: "sv-badge", "aria-hidden": "true" }, done ? "✔" : SV_BADGE[k]),
+        h("div", { class: "sv-item-txt" }, h("b", {}, SV.sections[k].title), h("small", {}, done ? "Done. Thank you!" : svBlurb(k))),
+        h("span", { class: "sv-go" }, done ? "Done" : "Start →"));
     }));
     render(h("div", { class: "narrow" }, ...svHeader("Reader survey"),
       h("p", {}, "Pick a chapter you've finished reading. There are no right or wrong answers. Tell us what you really think, because that's how we make the book better."),
@@ -1101,7 +1112,7 @@
   function svAbout() {
     const qs = SV.sections.about.qs;
     const ok = h("input", { type: "checkbox", id: "svOk" });
-    render(h("div", { class: "narrow" }, ...svHeader("About you"),
+    render(h("div", { class: "narrow sv-t-about" }, ...svHeader("About you", "about"),
       h("p", {}, "Before the chapter questions, tell us a little about yourself. You only do this once. We don't ask for your name, email, school, or where you live."),
       svForm({
         req: qs.filter(q => q.req), opt: qs.filter(q => !q.req), submitLabel: "Start the survey",
@@ -1115,7 +1126,7 @@
     if (st.done[k]) { go("#/survey"); return; }
     const sec = SV.sections[k], ev = SV.sections.every.qs;
     const evReq = ev.filter(q => q.req), chReq = sec.qs.filter(q => q.req);
-    render(h("div", { class: "narrow" }, ...svHeader(sec.title),
+    render(h("div", { class: "narrow sv-t-" + k }, ...svHeader(sec.title, k),
       h("p", {}, "Pick the answer that fits best. For ratings, 1 means not at all and 5 means totally."),
       svForm({
         req: evReq.concat(chReq), opt: ev.filter(q => !q.req).concat(sec.qs.filter(q => !q.req)),
@@ -1123,9 +1134,9 @@
         back: h("a", { class: "btn ghost", href: "#/survey" }, "Back"),
         onSubmit: (btn, store) => svSubmit(btn, k, store, () => {
           const nextK = svLive().find(x => !svState().done[x]);
-          render(h("div", { class: "narrow panel" }, ...svHeader("Thank you!"),
+          render(h("div", { class: "narrow sv-t-" + k }, ...svHeader("Thank you!", k),
             h("p", {}, "Your answers for " + sec.title + " were sent. They really help us make the book better."),
-            h("div", { class: "hero-actions" }, nextK ? h("a", { class: "btn", href: "#/survey/" + nextK }, "Next: " + SV.sections[nextK].title) : null, h("a", { class: "btn ghost", href: "#/survey" }, "All survey sections"))));
+            h("div", { class: "hero-actions" }, nextK ? h("a", { class: "btn sv-next sv-t-" + nextK, href: "#/survey/" + nextK }, "Next: " + SV.sections[nextK].title) : null, h("a", { class: "btn ghost", href: "#/survey" }, "All survey sections"))));
         })
       })));
   }
