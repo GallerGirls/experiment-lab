@@ -1060,99 +1060,135 @@
       h("p", {}, "Pick a chapter you've finished reading. There are no right or wrong answers. Tell us what you really think, because that's how we make the book better."),
       list, h("p", { class: "small muted", style: { marginTop: "16px" } }, "This survey is anonymous. We never ask for your name, email, school, or where you live. ", h("a", { href: "#/privacy" }, "Privacy and parent info"))));
   }
-  function svAbout() {
+  // One survey page: required questions, a progress bar, and optional ones behind "Want to answer more?"
+  function svForm(opts) {
     const store = {};
-    const ok = h("input", { type: "checkbox", id: "svOk" });
+    const req = opts.req, opt = opts.opt;
+    const fill = h("i"), label = h("span");
+    const bar = h("div", { class: "sv-progress", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(req.length) }, h("div", { class: "sv-track" }, fill), label);
+    let optOpen = false;
+    function prog() {
+      const rDone = req.filter(q => store[q.id] != null).length;
+      const total = req.length + (optOpen ? opt.length : 0);
+      const done = rDone + (optOpen ? opt.filter(q => store[q.id] != null).length : 0);
+      fill.style.width = (total ? Math.round(done / total * 100) : 0) + "%";
+      label.textContent = rDone < req.length ? rDone + " of " + req.length + " required questions answered" : (optOpen ? done + " of " + total + " answered. You can send anytime." : "All required questions answered!");
+      bar.setAttribute("aria-valuenow", String(rDone));
+    }
+    const make = (q) => { const el = svQuestion(q, store); el.addEventListener("change", prog); el.addEventListener("click", () => setTimeout(prog, 0)); return el; };
+    const reqEls = req.map(make);
+    const optBox = h("div", { class: "sv-opt", hidden: true }, h("h2", {}, "Optional questions"), h("p", { class: "muted", style: { margin: "0 0 4px" } }, "Answer as many as you like, or skip them."), ...opt.map(make));
+    const more = h("button", { class: "btn ghost sv-more", type: "button" }, "Want to answer more? (" + opt.length + " optional questions)");
+    more.addEventListener("click", () => { optOpen = true; optBox.hidden = false; more.hidden = true; prog(); optBox.querySelector("fieldset").scrollIntoView({ behavior: "smooth", block: "start" }); });
     const msg = h("div");
-    const btn = h("button", { class: "btn", type: "button" }, "Start the survey");
+    const btn = h("button", { class: "btn", type: "button" }, opts.submitLabel || "Send my answers");
     btn.addEventListener("click", () => {
       msg.replaceChildren();
-      if (!ok.checked) { msg.append(errorBox("Please check the box to show a parent or guardian said you can take this survey.")); ok.focus(); return; }
-      svSubmit(btn, "about", store, () => pageSurvey()).catch(e => msg.replaceChildren(errorBox(svErr(e))));
+      if (opts.check && !opts.check(msg)) return;
+      const missing = req.filter(q => store[q.id] == null);
+      reqEls.forEach((el, i) => el.classList.toggle("missing", store[req[i].id] == null));
+      if (missing.length) {
+        msg.append(errorBox("Please answer the " + (missing.length === 1 ? "question" : missing.length + " questions") + " marked in red. Then press the button again."));
+        reqEls[req.indexOf(missing[0])].scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+      opts.onSubmit(btn, store).catch(e => msg.replaceChildren(errorBox(svErr(e))));
     });
+    prog();
+    return h("div", {}, bar, opts.top || null, h("div", { class: "sv-form" }, ...(opts.reqHeads ? opts.reqHeads(reqEls) : reqEls)),
+      opt.length ? more : null, optBox, msg, h("div", { class: "hero-actions" }, btn, opts.back || null));
+  }
+  function svAbout() {
+    const qs = SV.sections.about.qs;
+    const ok = h("input", { type: "checkbox", id: "svOk" });
     render(h("div", { class: "narrow" }, ...svHeader("About you"),
-      h("p", {}, "Before the chapter questions, tell us a little about yourself. You only do this once. We don't ask for your name, email, school, or where you live, so please don't type them anywhere."),
-      h("label", { class: "sv-consent" }, ok, h("span", {}, "A parent or guardian said I can take this survey.")),
-      h("div", { class: "sv-form" }, ...SV.sections.about.qs.map(q => svQuestion(q, store))),
-      msg, h("div", { class: "hero-actions" }, btn)));
+      h("p", {}, "Before the chapter questions, tell us a little about yourself. You only do this once. We don't ask for your name, email, school, or where you live."),
+      svForm({
+        req: qs.filter(q => q.req), opt: qs.filter(q => !q.req), submitLabel: "Start the survey",
+        top: h("label", { class: "sv-consent" }, ok, h("span", {}, "A parent or guardian said I can take this survey.")),
+        check: (msg) => { if (ok.checked) return true; msg.append(errorBox("Please check the box to show a parent or guardian said you can take this survey.")); ok.focus(); return false; },
+        onSubmit: (btn, store) => svSubmit(btn, "about", store, () => pageSurvey())
+      })));
   }
   function svChapter(k) {
     const st = svState();
     if (st.done[k]) { go("#/survey"); return; }
-    const store = {};
-    const sec = SV.sections[k];
-    const msg = h("div");
-    const btn = h("button", { class: "btn", type: "button" }, "Send my answers");
-    const form = h("div", { class: "sv-form" },
-      h("h2", {}, "Every chapter"), ...SV.sections.every.qs.map(q => svQuestion(q, store)),
-      h("h2", {}, "About " + sec.title), ...sec.qs.map(q => svQuestion(q, store)));
-    btn.addEventListener("click", () => {
-      const total = SV.sections.every.qs.length + sec.qs.length, n = Object.keys(store).length;
-      msg.replaceChildren();
-      if (n < total && !btn.dataset.warned) { btn.dataset.warned = "1"; msg.append(h("div", { class: "callout small" }, "You skipped " + (total - n) + " question" + (total - n > 1 ? "s" : "") + ". That's OK! Press Send again if you're done, or scroll up to answer them.")); return; }
-      svSubmit(btn, k, store, () => {
-        const nextK = svLive().find(x => !svState().done[x]);
-        render(h("div", { class: "narrow panel" }, ...svHeader("Thank you!"),
-          h("p", {}, "Your answers for " + sec.title + " were sent. They really help us make the book better."),
-          h("div", { class: "hero-actions" }, nextK ? h("a", { class: "btn", href: "#/survey/" + nextK }, "Next: " + SV.sections[nextK].title) : null, h("a", { class: "btn ghost", href: "#/survey" }, "All survey sections"))));
-      }).catch(e => msg.replaceChildren(errorBox(svErr(e))));
-    });
+    const sec = SV.sections[k], ev = SV.sections.every.qs;
+    const evReq = ev.filter(q => q.req), chReq = sec.qs.filter(q => q.req);
     render(h("div", { class: "narrow" }, ...svHeader(sec.title),
-      h("p", {}, "For each one, pick the answer that fits best. 1 means not at all, 5 means totally."),
-      form, msg, h("div", { class: "hero-actions" }, btn, h("a", { class: "btn ghost", href: "#/survey" }, "Back"))));
+      h("p", {}, "Pick the answer that fits best. For ratings, 1 means not at all and 5 means totally."),
+      svForm({
+        req: evReq.concat(chReq), opt: ev.filter(q => !q.req).concat(sec.qs.filter(q => !q.req)),
+        reqHeads: (els) => [h("h2", {}, "Every chapter"), ...els.slice(0, evReq.length), h("h2", {}, "About " + sec.title), ...els.slice(evReq.length)],
+        back: h("a", { class: "btn ghost", href: "#/survey" }, "Back"),
+        onSubmit: (btn, store) => svSubmit(btn, k, store, () => {
+          const nextK = svLive().find(x => !svState().done[x]);
+          render(h("div", { class: "narrow panel" }, ...svHeader("Thank you!"),
+            h("p", {}, "Your answers for " + sec.title + " were sent. They really help us make the book better."),
+            h("div", { class: "hero-actions" }, nextK ? h("a", { class: "btn", href: "#/survey/" + nextK }, "Next: " + SV.sections[nextK].title) : null, h("a", { class: "btn ghost", href: "#/survey" }, "All survey sections"))));
+        })
+      })));
   }
 
-  // admin: survey results panel with CSV exports grouped by chapter and age
+  // admin: survey results panel with filters and CSV exports
   async function svAdminPanel() {
     const box = h("section", { class: "panel", id: "survey-results" });
     let rows = [];
     try { rows = await B.listSurvey(); } catch (e) { box.append(h("h2", {}, "Reader survey"), errorBox(e.message)); return box; }
     const qById = {}; SV.order.forEach(k => SV.sections[k].qs.forEach(q => { qById[q.id] = Object.assign({ section: k }, q); }));
-    const incl = h("input", { type: "checkbox" });
-    const body = h("div");
     const esc = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
     const dl = (name, lines) => { const a = h("a", { href: URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" })), download: name }); document.body.append(a); a.click(); a.remove(); };
     const sectionOrder = ["about"].concat(SV_CHAPTERS);
-    const ageOf = (r) => r.age || "Unknown";
-    function use() { return rows.filter(r => incl.checked || !r.preview); }
+    const AGES = SV.sections.about.qs[1].options, ROLES = SV.sections.about.qs[0].options;
+    const sel = (lab, opts) => h("label", { class: "small" }, lab + " ", h("select", {}, h("option", { value: "" }, "All"), ...opts.map(o => h("option", { value: o[0] }, o[1]))));
+    const fCh = sel("Chapter", sectionOrder.map(k => [k, SV.sections[k].title]));
+    const fAge = sel("Age", AGES.map(a => [a, a]).concat([["__none", "Not given"]]));
+    const fRole = sel("Who is answering", ROLES.map(a => [a, a]).concat([["__none", "Not given"]]));
+    const incl = h("input", { type: "checkbox" });
+    const v = (lab) => lab.querySelector("select").value;
+    const match = (val, f) => !f || (f === "__none" ? !val : val === f);
+    function use() { return rows.filter(r => (incl.checked || !r.preview) && match(r.section, v(fCh)) && match(r.age, v(fAge)) && match(r.role, v(fRole))); }
+    const body = h("div");
     function draw() {
       const R = use(), byS = {};
       R.forEach(r => { (byS[r.section] = byS[r.section] || []).push(r); });
       const readers = new Set(R.map(r => r.anonId)).size;
       body.replaceChildren(
-        h("p", {}, R.length + " survey submissions from " + readers + " anonymous reader" + (readers === 1 ? "" : "s") + "."),
-        h("table", { class: "sv-tbl" }, h("tr", {}, h("th", {}, "Section"), h("th", {}, "Responses"), h("th", {}, "Every-chapter: wanted to keep reading (avg)")),
-          ...sectionOrder.map(k => { const list = byS[k] || []; const vals = list.map(r => r.answers && r.answers.every_q01).filter(v => typeof v === "number");
-            return h("tr", {}, h("td", {}, SV.sections[k].title), h("td", {}, String(list.length)), h("td", {}, vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2) : "")); })));
+        h("p", {}, R.length + " submissions from " + readers + " anonymous reader" + (readers === 1 ? "" : "s") + " match these filters."),
+        h("table", { class: "sv-tbl" }, h("tr", {}, h("th", {}, "Section"), h("th", {}, "Responses"), h("th", {}, "Wanted to keep reading (avg 1 to 5)"), h("th", {}, "Felt too long (avg, low is good)")),
+          ...sectionOrder.filter(k => !v(fCh) || k === v(fCh)).map(k => { const list = byS[k] || [];
+            const avg = (qid) => { const vals = list.map(r => r.answers && r.answers[qid]).filter(x => typeof x === "number"); return vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2) : ""; };
+            return h("tr", {}, h("td", {}, SV.sections[k].title), h("td", {}, String(list.length)), h("td", {}, k === "about" ? "" : avg("every_q01")), h("td", {}, k === "about" ? "" : avg("every_q09"))); })));
     }
     const rawBtn = h("button", { class: "btn ghost small", type: "button" }, "Download every answer (CSV)");
     rawBtn.addEventListener("click", () => {
-      const lines = [["anon_id", "chapter", "question_id", "question", "type", "low_is_good", "answer", "reader_role", "reader_age", "date", "preview"].join(",")];
-      use().forEach(r => Object.entries(r.answers || {}).forEach(([qid, v]) => { const q = qById[qid] || {};
-        lines.push([r.anonId, SV.sections[r.section] ? SV.sections[r.section].title : r.section, qid, q.text, q.type, (r.reverse || []).indexOf(qid) >= 0 ? "yes" : "no", Array.isArray(v) ? v.join("; ") : v, r.role, r.age, r.created_at, r.preview ? "yes" : "no"].map(esc).join(",")); }));
+      const lines = [["anon_id", "chapter", "question_id", "question", "type", "required_or_optional", "low_is_good", "answer", "who_is_answering", "reader_age", "date", "preview"].join(",")];
+      use().forEach(r => Object.entries(r.answers || {}).forEach(([qid, val]) => { const q = qById[qid] || {};
+        lines.push([r.anonId, SV.sections[r.section] ? SV.sections[r.section].title : r.section, qid, q.text, q.type, q.req ? "required" : "optional", (r.reverse || []).indexOf(qid) >= 0 || q.reverse ? "yes" : "no", Array.isArray(val) ? val.join("; ") : val, r.role, r.age, r.created_at, r.preview ? "yes" : "no"].map(esc).join(",")); }));
       dl("tessera-survey-answers.csv", lines);
     });
-    const sumBtn = h("button", { class: "btn ghost small", type: "button" }, "Download summary by chapter and age (CSV)");
+    const sumBtn = h("button", { class: "btn ghost small", type: "button" }, "Download summary by chapter, age, and who is answering (CSV)");
     sumBtn.addEventListener("click", () => {
       const agg = {};
-      use().forEach(r => Object.entries(r.answers || {}).forEach(([qid, v]) => { const q = qById[qid]; if (!q) return;
-        [ageOf(r), "All ages"].forEach(age => { const key = r.section + "|" + qid + "|" + age;
-          const a = agg[key] = agg[key] || { section: r.section, q, age, n: 0, sum: 0, counts: {} }; a.n++;
-          if (typeof v === "number") a.sum += v; (Array.isArray(v) ? v : [v]).forEach(x => { a.counts[x] = (a.counts[x] || 0) + 1; }); }); }));
-      const lines = [["chapter", "question_id", "question", "type", "low_is_good", "reader_age", "responses", "average_1_to_5", "answer_counts"].join(",")];
-      const ages = ["All ages", "10 or younger", "11", "12", "13", "14", "15 or older", "Adult", "Unknown"];
-      Object.values(agg).sort((x, y) => sectionOrder.indexOf(x.section) - sectionOrder.indexOf(y.section) || x.q.id.localeCompare(y.q.id) || ages.indexOf(x.age) - ages.indexOf(y.age)).forEach(a => {
+      use().forEach(r => Object.entries(r.answers || {}).forEach(([qid, val]) => { const q = qById[qid]; if (!q) return;
+        [["All", "All"], [r.age || "Not given", "All"], ["All", r.role || "Not given"]].forEach(([age, role]) => {
+          const key = r.section + "|" + qid + "|" + age + "|" + role;
+          const a = agg[key] = agg[key] || { section: r.section, q, age, role, n: 0, sum: 0, counts: {} }; a.n++;
+          if (typeof val === "number") a.sum += val; (Array.isArray(val) ? val : [val]).forEach(x => { a.counts[x] = (a.counts[x] || 0) + 1; }); }); }));
+      const lines = [["chapter", "question_id", "question", "type", "required_or_optional", "low_is_good", "reader_age", "who_is_answering", "responses", "average_1_to_5", "answer_counts"].join(",")];
+      const ord = ["All"].concat(AGES, ROLES, ["Not given"]);
+      Object.values(agg).sort((x, y) => sectionOrder.indexOf(x.section) - sectionOrder.indexOf(y.section) || x.q.id.localeCompare(y.q.id) || ord.indexOf(x.age) - ord.indexOf(y.age) || ord.indexOf(x.role) - ord.indexOf(y.role)).forEach(a => {
         const numeric = a.q.type === "rating" || a.q.type === "stars";
-        lines.push([SV.sections[a.section].title, a.q.id, a.q.text, a.q.type, a.q.reverse ? "yes" : "no", a.age, a.n, numeric ? (a.sum / a.n).toFixed(2) : "", Object.entries(a.counts).map(([k2, c]) => k2 + ": " + c).join("; ")].map(esc).join(","));
+        lines.push([SV.sections[a.section].title, a.q.id, a.q.text, a.q.type, a.q.req ? "required" : "optional", a.q.reverse ? "yes" : "no", a.age, a.role, a.n, numeric ? (a.sum / a.n).toFixed(2) : "", Object.entries(a.counts).map(([k2, c]) => k2 + ": " + c).join("; ")].map(esc).join(","));
       });
       dl("tessera-survey-summary.csv", lines);
     });
-    incl.addEventListener("change", draw);
+    [fCh, fAge, fRole].forEach(l => l.querySelector("select").addEventListener("change", draw)); incl.addEventListener("change", draw);
     box.append(h("h2", {}, "Reader survey (The Tessera Files)"),
-      h("p", { class: "small muted" }, "Open sections: " + ((CFG.SURVEY_LIVE || []).map(k => SV.sections[k] ? SV.sections[k].title : k).join(", ") || "none yet") + ". Preview link for testing: " + location.origin + location.pathname + "#/survey/preview"),
-      h("label", { class: "small", style: { display: "flex", gap: "8px", alignItems: "center" } }, incl, "Include preview (test) answers"),
+      h("p", { class: "small muted" }, "Survey link: " + location.origin + location.pathname + "#/survey · Test link (answers marked as tests): #/survey/preview"),
+      h("div", { class: "toolbar" }, fCh, fAge, fRole, h("label", { class: "small", style: { display: "flex", gap: "6px", alignItems: "center" } }, incl, "Include test answers")),
       body, h("div", { class: "toolbar" }, rawBtn, sumBtn),
-      h("p", { class: "small muted" }, "In the spreadsheets, low_is_good = yes marks the problem-check questions, where a LOW score is the good result."));
+      h("p", { class: "small muted" }, "Downloads use the filters above. low_is_good = yes marks problem-check questions, where a LOW score is the good result."));
     draw();
     return box;
   }

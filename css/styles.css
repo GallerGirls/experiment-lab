@@ -279,3 +279,11 @@ button.photo-choice:hover { border-color: var(--ink); background: #fff; }
 .sv-tbl th,.sv-tbl td{border:1px solid var(--line);padding:6px 8px;text-align:left}
 @media (max-width:560px){.sv-pill span{font-size:11px}.sv-scale{gap:4px}}
 .sv-q legend{float:left;width:100%;padding:0;margin:0 0 10px}.sv-q legend + *{clear:both}
+.sv-progress{position:sticky;top:0;z-index:5;background:var(--bg,#F2F3F6);padding:10px 0 8px;margin:6px 0 4px}
+.sv-track{height:10px;border-radius:6px;background:#E1E4EA;overflow:hidden}
+.sv-track i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+.sv-progress span{display:block;font-size:13px;font-weight:600;color:var(--ink-soft);margin-top:4px}
+.sv-q.missing{border-color:#C2381B;box-shadow:0 0 0 2px rgba(194,56,27,.15)}
+.sv-q.missing.answered{border-color:#9FD3B5;box-shadow:none}
+.sv-more{margin:10px 0 4px;width:100%}
+.sv-opt h2{margin:22px 0 2px}
