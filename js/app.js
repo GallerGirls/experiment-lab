@@ -1067,8 +1067,12 @@
         h("div", { class: "sv-item-txt" }, h("b", {}, SV.sections[k].title), h("small", {}, done ? "Done. Thank you!" : svBlurb(k))),
         h("span", { class: "sv-go" }, done ? "Done" : "Start →"));
     }));
-    render(h("div", { class: "narrow" }, ...svHeader("Reader survey"),
-      h("p", {}, "Pick a chapter you've finished reading. There are no right or wrong answers. Tell us what you really think, because that's how we make the book better."),
+    const pv = svHeader("Reader survey")[0];
+    const dots = h("div", { class: "sv-dots", "aria-hidden": "true" }, ...live.map(k => h("i", { class: "sv-t-" + k + (st.done[k] ? " on" : "") })));
+    render(h("div", { class: "narrow sv-home" }, pv,
+      h("div", { class: "sv-hero sv-rainbow" }, h("i", { class: "sv-badge big", "aria-hidden": "true" }, "?"),
+        h("div", {}, h("p", { class: "sv-hero-kick" }, "The Tessera Files · Book 1"), h("h1", {}, "Reader survey"), dots)),
+      h("p", { class: "sv-intro" }, "Pick a chapter you've finished reading. There are no right or wrong answers. Tell us what you really think, because that's how we make the book better."),
       list, h("p", { class: "small muted", style: { marginTop: "16px" } }, "This survey is anonymous. We never ask for your name, email, school, or where you live. ", h("a", { href: "#/privacy" }, "Privacy and parent info"))));
   }
   // One survey page: required questions, a progress bar, and optional ones behind "Want to answer more?"
@@ -1113,7 +1117,7 @@
     const qs = SV.sections.about.qs;
     const ok = h("input", { type: "checkbox", id: "svOk" });
     render(h("div", { class: "narrow sv-t-about" }, ...svHeader("About you", "about"),
-      h("p", {}, "Before the chapter questions, tell us a little about yourself. You only do this once. We don't ask for your name, email, school, or where you live."),
+      h("p", { class: "sv-intro" }, "Before the chapter questions, tell us a little about yourself. You only do this once. We don't ask for your name, email, school, or where you live."),
       svForm({
         req: qs.filter(q => q.req), opt: qs.filter(q => !q.req), submitLabel: "Start the survey",
         top: h("label", { class: "sv-consent" }, ok, h("span", {}, "A parent or guardian said I can take this survey.")),
@@ -1127,7 +1131,7 @@
     const sec = SV.sections[k], ev = SV.sections.every.qs;
     const evReq = ev.filter(q => q.req), chReq = sec.qs.filter(q => q.req);
     render(h("div", { class: "narrow sv-t-" + k }, ...svHeader(sec.title, k),
-      h("p", {}, "Pick the answer that fits best. For ratings, 1 means not at all and 5 means totally."),
+      h("p", { class: "sv-intro" }, "Pick the answer that fits best. For ratings, 1 means not at all and 5 means totally."),
       svForm({
         req: evReq.concat(chReq), opt: ev.filter(q => !q.req).concat(sec.qs.filter(q => !q.req)),
         reqHeads: (els) => [h("h2", {}, "Every chapter"), ...els.slice(0, evReq.length), h("h2", {}, "About " + sec.title), ...els.slice(evReq.length)],
